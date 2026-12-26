@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "policy-lab-plan-v6",
+  "version": "policy-lab-plan-v7",
   "educational_only": true,
   "requirements": [
     {
@@ -248,6 +248,7 @@
     }
   ],
   "data_sha256": {
+    "multidoc.json": "47f830f497e057f608bd1165fd3b6379592ce8a8a0a09cac70424dba437633c1",
     "golden-policy.json": "e491972e275d09fd0987862a3fd9960595e628f79099592448e1008d6176df56",
     "prompt-variants.json": "e4dee86a6fccf64e8ba3f7f55b8778fb0e8710e7a0f2bce85b8a582f5d808a30",
     "adversarial-policy.json": "130e50b4fc1c359e5f807c3e20e65644a648506332d673d0dfefff95efe4cdf3",

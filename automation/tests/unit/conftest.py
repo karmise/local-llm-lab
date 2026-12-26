@@ -24,6 +24,7 @@ def framework_pytester(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatc
         [pytest]
         addopts = --strict-markers --strict-config
         markers =
+            multidoc: opt-in competing documents
             conversation: opt-in conversational acceptance checks
             bias: opt-in paired counterfactual scenarios
             performance: opt-in bounded performance batches

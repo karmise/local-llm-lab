@@ -114,6 +114,10 @@ The framework includes a [16-case golden dataset](docs/evaluation-guide.md#golde
 with reference answers, acceptance criteria and supporting policy fragments.
 Its broader RAG suite is explicitly enabled to control local model workload.
 
+The [multi-document exercise](docs/evaluation-guide.md#competing-policy-documents)
+adds an archive, a draft, a different employer and a proposal. Compare retrieval
+alone or trace three answers through the actual model context and citations.
+
 ## Components
 
 | Component | Purpose |

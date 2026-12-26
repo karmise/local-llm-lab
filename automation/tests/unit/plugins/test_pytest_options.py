@@ -402,3 +402,31 @@ def test_report_options_are_registered(runner):
     """, "--ci-profile", "smoke", "--ci-models", "comparison")
 
     result.assert_outcomes(passed=1)
+
+
+MULTIDOC = """
+import pytest
+@pytest.mark.multidoc
+def test_search(): pass
+@pytest.mark.multidoc
+@pytest.mark.rag
+def test_answer(source_case, generation_model, rag_iteration): pass
+"""
+
+
+def test_multi_document_is_opt_in(runner):
+    run(runner, MULTIDOC).assert_outcomes(skipped=4)
+
+
+def test_multi_document_search_avoids_generation(runner):
+    run(runner, MULTIDOC, "--run-multidoc", "search").assert_outcomes(passed=1, skipped=3)
+
+
+def test_multi_document_requires_capture_before_generation(runner):
+    result = usage_error(runner, MULTIDOC, "--run-multidoc", "smoke")
+    result.stderr.fnmatch_lines(["*Multi-document answers require --capture-rag*"])
+
+
+@pytest.mark.parametrize(("mode", "size"), [("smoke", 4), ("full", 18)])
+def test_multi_document_matrix(runner, mode, size):
+    run(runner, MULTIDOC, "--run-multidoc", mode, "--capture-rag").assert_outcomes(passed=size)

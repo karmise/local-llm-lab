@@ -1,6 +1,6 @@
 # Policy application test plan
 
-Plan baseline: `policy-lab-plan-v6`, defined by
+Plan baseline: `policy-lab-plan-v7`, defined by
 [`qualification-plan.json`](../automation/data/qualification-plan.json).
 Approval status: draft, pending human review. Scope: an educational local RAG
 application answering questions about a fictional company policy.
@@ -30,6 +30,11 @@ experiment, not an expansion of the declared requirement matrix. It evaluates
 all four semantic metrics for selected positive golden cases, reports refusal
 acceptance separately and preserves failed/missing cases in its planned denominator.
 Its gate thresholds remain experimental and its human review remains pending.
+
+The [competing-document exercise](evaluation-guide.md#competing-policy-documents)
+is supplemental. Plan v7 pins its corpus and prompt alongside the original
+dataset. Its search and source-choice results stay outside the 13 requirement
+matrices and the live benchmark gate.
 
 | Risk | Check | Acceptance and limitation |
 | --- | --- | --- |

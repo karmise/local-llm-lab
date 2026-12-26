@@ -39,6 +39,7 @@ pythonpath = ["."]
 junit_family = "xunit1"
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 markers = [
+    "multidoc: opt-in search and answer checks with competing sources",
     "conversation: opt-in greetings, small talk and mixed policy requests in Chat mode",
     "iq: inexpensive educational installation checks",
     "bias: opt-in paired employee-descriptor acceptance checks",

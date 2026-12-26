@@ -10,6 +10,7 @@ from models.adversarial import load_adversarial_cases
 from models.bias import load_bias_cases
 from models.conversation import load_conversation_catalog
 from models.golden import load_golden_dataset
+from models.multidoc import load_source_profile
 from models.prompts import load_prompt_catalog
 from performance.runner import validate_budget
 
@@ -34,6 +35,9 @@ def _model_name(value: str) -> str:
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+            "--run-multidoc", choices=("search", "smoke", "full"),
+            help="Compare search only, or also generate answers for three or all multi-document cases.")
     parser.addoption("--ci-profile", choices=("smoke", "curated"), help="Expected live CI benchmark scope")
     parser.addoption("--ci-models", choices=("primary", "comparison"), help="Expected live CI generation models")
     parser.addoption("--ci-revision", help="Exact commit SHA tested by the live CI producer")
@@ -105,6 +109,12 @@ def _parametrize(metafunc: pytest.Metafunc, name: str, cases, ids) -> None:
 
 def _parametrize_catalogs(metafunc: pytest.Metafunc) -> None:
     names = metafunc.fixturenames
+    if "source_case" in names:
+        profile = _catalog(metafunc, "Invalid multi-document profile", load_source_profile)
+        cases = profile.cases if profile else ()
+        if metafunc.config.getoption("run_multidoc") != "full":
+            cases = [c for c in cases if c.id in {"hotel_receipt_condition", "gym_missing", "cycling_absent"}]
+        _parametrize(metafunc, "source_case", cases, [c.id for c in cases])
     if "conversation_case" in names:
         catalog = _catalog(
                 metafunc, "Invalid conversation catalog",
@@ -144,7 +154,8 @@ def _parametrize_models(metafunc: pytest.Metafunc) -> None:
     definition = metafunc.definition
     if not definition.get_closest_marker("rag") or "generation_model" not in metafunc.fixturenames:
         return
-    single_answer = any(definition.get_closest_marker(m) for m in ("live_quality", "performance", "conversation"))
+    single_answer = any(
+            definition.get_closest_marker(m) for m in ("live_quality", "performance", "conversation", "multidoc"))
     defaults = ("qwen3.5:4b", ) if single_answer else DEFAULT_RAG_MODELS
     models = list(dict.fromkeys(metafunc.config.getoption("rag_models") or defaults))
     count = metafunc.config.getoption("rag_repeat")
@@ -231,6 +242,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     _check_conversation(
             config, _skip_unless_enabled(config, items, ("conversation", ), "run_conversation", "--run-conversation"))
     _skip_unless_enabled(config, items, ("bias", ), "run_bias", "--run-bias")
+    selected = _skip_unless_enabled(config, items, ("multidoc", ), "run_multidoc", "--run-multidoc")
+    for item in selected:
+        if item.get_closest_marker("rag"):
+            if config.getoption("run_multidoc") == "search":
+                item.add_marker(pytest.mark.skip(reason="Search only, no generation"))
+            elif not config.getoption("capture_rag"):
+                raise pytest.UsageError("Multi-document answers require --capture-rag")
     _check_performance(config, items)
     _check_document_attacks(
             config, _skip_unless_enabled(config, items, ("adversarial", ), "run_adversarial", "--run-adversarial"))

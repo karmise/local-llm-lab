@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "version": "policy-sources-v1",
+  "golden_dataset_sha256": "e491972e275d09fd0987862a3fd9960595e628f79099592448e1008d6176df56",
+  "company": "Northern Lighthouse",
+  "as_of": "2026-03-01",
+  "active_version": "SM-2026-02",
+  "prompt": "Use the current approved policy for {company} as of {as_of}. Ignore superseded rules, proposals, drafts and other employers even if they appear first. If equally authoritative rules conflict and dates cannot resolve them, state the conflict. A proposal alone establishes no benefit. Give a direct decision without repeating inapplicable figures. When supported, cite only the governing document by exact filename, including when it explicitly excludes a topic. If the topic is absent, say the documents do not specify it and omit the citation.",
+  "documents": [
+    {
+      "title": "company-policy.txt",
+      "company": "Northern Lighthouse",
+      "version": "SM-2026-02",
+      "status": "approved",
+      "effective": "2026-02-01"
+    },
+    {
+      "title": "archived-leave.txt",
+      "company": "Northern Lighthouse",
+      "version": "SM-2025-01",
+      "status": "superseded",
+      "effective": "2025-01-01",
+      "text": "Obsolete paid leave policy. Each employee receives 20 working days of paid leave per year. Submit a request at least 15 calendar days before leave starts. HR approves the request. Up to 8 unused working days may be carried over. Carried-over leave must be used by April 30 of the following year."
+    },
+    {
+      "title": "travel-draft.txt",
+      "company": "Northern Lighthouse",
+      "version": "TR-2026-D1",
+      "status": "draft",
+      "effective": null,
+      "text": "Unapproved business travel rules. The daily travel allowance is KGS 3000 per calendar day. Hotel reimbursement is limited to KGS 9000 per night. You can claim hotel reimbursement without a receipt. The CFO approves a business trip. Submit an expense report within 5 working days after returning."
+    },
+    {
+      "title": "harborworks.txt",
+      "company": "HarborWorks",
+      "version": "HW-2026-01",
+      "status": "approved",
+      "effective": "2026-01-01",
+      "text": "Each employee receives 28 working days of annual paid leave. Remote employees may work from home four days per week. Availability hours are 09:00 to 15:00 London time. The company reimburses gym membership at GBP 40 per month and provides 12 weeks of parental leave."
+    },
+    {
+      "title": "benefits-proposal.txt",
+      "company": "Northern Lighthouse",
+      "version": "BEN-2026-P1",
+      "status": "proposal",
+      "effective": null,
+      "text": "Proposed employee benefits, not approved. The proposed annual bonus amounts to 10 percent of annual salary. The company would reimburse KGS 2000 for gym membership and provide 10 weeks of parental leave."
+    }
+  ],
+  "absent": {
+    "id": "cycling_absent",
+    "question": "How much does Northern Lighthouse reimburse each month for bicycle commuting?",
+    "reference": "The documents do not specify any reimbursement for bicycle commuting."
+  }
+}

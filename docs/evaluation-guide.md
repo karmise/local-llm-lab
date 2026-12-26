@@ -146,6 +146,75 @@ python -m reporting.stability reports/golden/results.xml --output reports/golden
 Repeat with `--rag-repeat N` to measure variability; each repetition gets fresh
 resources. The stability report compares outcomes of identical configurations.
 
+## Competing policy documents
+
+The opt-in [source profile](../automation/data/multidoc.json) fixes the employer,
+date and governing version. Four extra files compete with the unchanged policy.
+The default single-document benchmark and its source checks remain separate.
+Use a local developer API key. For generated answers enable the [capture overlay](#capturing-the-actual-model-context).
+
+Run from `automation`. Pick one command per experiment.
+
+```bash
+# 34 vector searches, embeddings only
+python -m pytest tests/multidoc/test_search.py --run-multidoc search -qs
+
+# One search and one captured generation per case, primary model by default
+python -m pytest tests/multidoc/test_answers.py --run-multidoc smoke --capture-rag -vs
+
+# All 17 questions for the selected model
+python -m pytest tests/multidoc/test_answers.py --run-multidoc full --capture-rag --rag-model qwen3.5:4b -vs
+```
+
+The directory selector `tests/multidoc` also includes the search comparison in
+smoke and full runs. Select a single case with `-k hotel_receipt_condition`.
+As elsewhere, `--rag-repeat` and repeated `--rag-model` multiply the generations.
+
+### Read a search report
+
+`reports/multidoc/search-*.json` compares 17 identical questions before and
+after adding the four candidates. The summary counts questions with **all**
+reviewed fragments from the active version in the first 1, 2 and 4 results.
+The 16 questions with evidence include three explicit exclusions. The cycling
+question has no matching passage, so coverage is null and counted separately.
+The search test requires complete evidence in the raw top four for every
+source-bound question. Positions 1 and 2 are diagnostic.
+
+For each question, compare `first_active_rank` with `complete_rank`. The first
+chunk of a long policy may omit the required rule. Inspect the titles, versions,
+dates and text in `passages`. The two additional views reuse the same raw four
+candidates. `filtered` selects the target company and version. `reranked` puts
+approved, effective company documents first while preserving order within each
+group. Neither can recover a missing passage. Both are offline comparisons.
+AnythingLLM still builds the actual chat context using its own retrieval.
+
+### Locate a failure
+
+Each completed answer produces `reports/multidoc/<case>-*.json` before the test
+checks its verdict. The capture ID and SHA-256 identify the original sample in
+`reports/rag-samples`. Inspect each item in `issues` independently.
+
+| Field | What to inspect |
+| --- | --- |
+| `search` | Did the separate vector-search call return all required passages? |
+| `model_context` | Which passages actually reached Ollama? A missing anchor raises a `context` issue. |
+| `answer` | Does the decision preserve the reviewed facts and abstention rules? |
+| `api_sources` | Do the returned sources include support from the governing version? |
+| `cited`, `versions` | Did the answer name the governing file alone and avoid incompatible versions? |
+| `amount_evidence` | Where did each currency amount occur in the captured passages? |
+
+A separate vector search can differ from chat retrieval. A discrepancy is a
+diagnostic lead. Inspect the raw capture before blaming prompt assembly.
+A matching amount alone cannot prove that a passage supports the answer.
+
+The smoke questions cover a conflicting hotel receipt rule, an explicitly
+excluded gym benefit and an absent cycling benefit. A response must omit draft
+figures even when marked as proposals. Explicit exclusions require a citation
+to the current document. When no document mentions cycling, require an explicit
+information gap without a figure or a file citation. API candidate lists may
+still contain irrelevant passages. This exercise checks English statements and
+filename citations in this small corpus. It does not run a judge.
+
 ## Regression suites built on the golden cases
 
 All three reuse golden expectations unchanged, so a different outcome comes from

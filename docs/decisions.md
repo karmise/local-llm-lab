@@ -123,6 +123,17 @@ Cited sources are not the full prompt. The capture overlay (`compose.capture.yam
 compression, and semantic metrics run on that context. A document-injection
 attack counts only if capture shows the attack text reached the model.
 
+### Retrieval and authority are separate decisions
+
+A draft can match the query perfectly. The opt-in multi-document exercise
+allows five known candidates and checks passage text against the registered
+document. Only the approved version for the target company and date governs
+the 16 original answers. A seventeenth topic is absent across the corpus.
+Reordering candidates is an offline diagnostic. We capture the actual SDK
+request separately so a hypothetical ranking cannot stand in for model input.
+The exercise records each failing stage and the documents containing a quoted
+amount, including when the model acknowledges a proposal but repeats its figure.
+
 ### A judge is trusted only after it agrees with labelled controls
 
 An LLM judge can be wrong. Every benchmark first runs hand-labelled controls:
