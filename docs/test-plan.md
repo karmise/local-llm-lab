@@ -1,6 +1,6 @@
 # Policy application test plan
 
-Plan baseline: `policy-lab-plan-v10`, defined by
+Plan baseline: `policy-lab-plan-v11`, defined by
 [`qualification-plan.json`](../automation/data/qualification-plan.json).
 Approval status: draft, pending human review. Scope: an educational local RAG
 application answering questions about a fictional company policy.
@@ -31,7 +31,9 @@ all four semantic metrics for selected positive golden cases, reports refusal
 acceptance separately and preserves failed/missing cases in its planned denominator.
 Its gate thresholds remain experimental and its human review remains pending.
 
-Plan v10 pins the [index lifecycle profile](evaluation-guide.md#index-lifecycle)
+Plan v11 adds [paired robustness](evaluation-guide.md#paired-robustness). Its
+reviewed variants reuse the same policy facts and refusals across four isolated
+changes. The plan also pins the [index lifecycle profile](evaluation-guide.md#index-lifecycle)
 alongside the [memory profile](evaluation-guide.md#multi-turn-memory) and the
 [competing-document exercise](evaluation-guide.md#competing-policy-documents).
 The lifecycle test checks both workspaces before and after replacing and

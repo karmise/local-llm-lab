@@ -36,6 +36,9 @@ def _model_name(value: str) -> str:
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+            "--run-robustness", choices=("smoke", "full"),
+            help="Pair changes in question wording, language, document order and model. Requires capture overlay.")
+    parser.addoption(
             "--run-index", choices=("search", "full"),
             help="Exercise index replacement, deletion and workspace isolation. Full mode requires the capture overlay."
     )
@@ -250,6 +253,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     _check_conversation(
             config, _skip_unless_enabled(config, items, ("conversation", ), "run_conversation", "--run-conversation"))
     _skip_unless_enabled(config, items, ("bias", ), "run_bias", "--run-bias")
+    robustness = _skip_unless_enabled(config, items, ("robustness", ), "run_robustness", "--run-robustness")
+    if robustness:
+        models = config.getoption("rag_models") or DEFAULT_RAG_MODELS
+        if len(models) != 2 or len(set(models)) != 2:
+            raise pytest.UsageError("Robustness requires two distinct models in baseline, comparison order")
+        if config.getoption("capture_rag"):
+            raise pytest.UsageError("Robustness uses its own paired captures and cannot use --capture-rag")
     index = _skip_unless_enabled(config, items, ("index_lifecycle", ), "run_index", "--run-index")
     if index and config.getoption("capture_rag"):
         raise pytest.UsageError("Index lifecycle has its own capture mode and cannot use --capture-rag")

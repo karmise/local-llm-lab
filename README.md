@@ -126,6 +126,10 @@ The [index lifecycle exercise](docs/evaluation-guide.md#index-lifecycle) replace
 and removes a policy in one workspace while checking a second workspace for
 unintended changes. Run search alone or inspect the answers and model inputs.
 
+The [paired robustness exercise](docs/evaluation-guide.md#paired-robustness)
+changes question wording, input language, document order and model independently.
+Open the HTML review to compare each answer with its baseline across repetitions.
+
 ## Components
 
 | Component | Purpose |

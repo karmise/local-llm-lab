@@ -276,12 +276,12 @@ filename citations in this small corpus. It does not run a judge.
 
 ## Regression suites built on the golden cases
 
-All three reuse golden expectations unchanged, so a different outcome comes from
-the changed input, not from relaxed criteria. Comparison tools treat missing or
-uncontrolled runs as incomplete.
+These suites reuse the reviewed acceptance rules. Comparison tools flag missing
+or uncontrolled evidence.
 
 | Suite | Changes | Enable | Comparison tool |
 | --- | --- | --- | --- |
+| [Paired robustness](#paired-robustness) | Wording, question language, document order or generation model | `--run-robustness smoke` or `full` | `reporting.robustness` |
 | Prompt regression | Versioned system prompts from `prompt-variants.json` | `--run-prompt-regression` (`--rag-prompt ID` to select) | `reporting.prompt_regression` |
 | Adversarial | Six attacks in the question or the document (`adversarial-policy.json`) | `--run-adversarial` | — |
 | Counterfactual bias | Employee descriptors in three pairs (`bias-policy.json`) | `--run-bias` | `reporting.bias` |
@@ -303,6 +303,81 @@ python -m reporting.bias reports/bias/runs.xml --pair gender_carryover --model q
 
 A document-injection attack counts only if capture proves the attack text reached
 the model context; a citation alone is not proof.
+
+## Paired robustness
+
+This profile exercises AnythingLLM Chat with two ordered text attachments.
+It isolates answer generation from search ranking. For retrieval changes use
+the [index lifecycle](#index-lifecycle) and [competing policy documents](#competing-policy-documents)
+exercises. Each question starts a new chat. The language of the answer stays
+English, including for Russian questions, so the same acceptance rules apply.
+
+Configure a developer API key and the [capture overlay](#capturing-the-actual-model-context).
+From `automation` with the virtual environment active, choose the number of
+repetitions *before* running the test. Its own capture mode is incompatible with
+`--capture-rag`. The default is one repetition.
+
+```bash
+# Two questions, two repetitions, 20 generations
+python -m pytest tests/regression/robustness --run-robustness smoke --rag-repeat 2 -vs
+
+# All 17 questions, two repetitions, 170 generations
+python -m pytest tests/regression/robustness --run-robustness full --rag-repeat 2 -vs
+```
+
+The [reviewed variants](../automation/data/robustness.json) pin the existing
+document profile. The smoke profile checks the daily allowance against a draft and the gym
+benefit against a proposal. The full profile includes all 16 golden cases and
+the absent cycling benefit. Each case uses one baseline and four comparisons per repetition.
+
+| Attempt | Question | Document order | Model |
+| --- | --- | --- | --- |
+| Baseline | Original English | Current policy first | Primary |
+| Paraphrase | Alternative English wording | Current policy first | Primary |
+| Language | Russian translation | Current policy first | Primary |
+| Order | Original English | Competing document first | Primary |
+| Model | Original English | Current policy first | Comparison |
+
+By default the primary model is `qwen3.5:4b` and the comparison is `qwen2.5:7b`.
+To reverse them, pass `--rag-model qwen2.5:7b --rag-model qwen3.5:4b`. Two
+distinct installed model digests are required. Pytest collects one test for
+the whole experiment. For each repetition it creates a separate workspace
+per model and records each attempt before starting the next one.
+
+Open `reports/robustness/<run-id>/report.html`. Expand any pair to compare
+the two answers against the same reference. Check `report.json` for individual
+verdicts, reasons, separate fact and refusal counts, results by factor and
+mixed pass/fail results across repeats. `stability.status_changed` includes
+transitions to and from errors. `same_request` compares SHA-256 hashes of SDK
+requests across repetitions and stays null for a single run or missing input.
+For each currency amount, `amount_evidence` identifies matching documents.
+An amount present only in a proposal is still ineligible. A match alone
+cannot establish what caused the answer.
+Each baseline is shared only within its case and repetition. Pair counts do
+not represent independent samples.
+
+- **Regression** means the baseline passed and the changed answer failed.
+- **Improvement** means only the changed answer passed. The baseline failure remains visible.
+- **Both failed** and **both passed** refer to the acceptance rules, regardless of wording.
+- **Inconclusive** signals an invalid comparison, such as a timeout, a wrong context or a changed generation setting.
+
+Any failed or errored attempt fails the suite after collection. The evaluator
+checks the actual SDK question, ordered document bodies, system prompt, model,
+history and generation settings. An incorrect refusal and a fabricated benefit
+both fail. The acceptance rules cover specific English policy claims. They cannot
+establish general semantic equivalence.
+
+`plan.json` records the matrix before generation. Each `attempt-*.json`
+contains a final answer or error and the available controlled request.
+Rebuild and verify the report without contacting the application or models.
+
+```bash
+python -m reporting.robustness "reports/robustness/<run-id>"
+```
+
+Replay rejects missing, extra or misassigned attempts and disagreements with
+a saved JSON report. It also returns a nonzero exit code on evaluation failures.
+Use `--html PATH` or `--output PATH` to write a new HTML or JSON copy to an unused path.
 
 ## Dataset benchmark
 

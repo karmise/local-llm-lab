@@ -39,6 +39,7 @@ pythonpath = ["."]
 junit_family = "xunit1"
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 markers = [
+    "robustness: opt-in paired policy regression with controlled document inputs",
     "index_lifecycle: opt-in index replacement, deletion and workspace isolation",
     "memory: opt-in multi-turn history and session isolation",
     "multidoc: opt-in search and answer checks with competing sources",

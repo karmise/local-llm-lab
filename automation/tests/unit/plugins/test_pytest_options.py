@@ -465,3 +465,32 @@ def test_index_lifecycle_modes(runner, mode):
 def test_index_lifecycle_refuses_single_capture(runner):
     result = usage_error(runner, INDEX, "--run-index", "full", "--capture-rag")
     result.stderr.fnmatch_lines(["*Index lifecycle has its own capture mode*"])
+
+
+ROBUSTNESS = """
+import pytest
+@pytest.mark.robustness
+@pytest.mark.rag
+def test_pairs(): pass
+"""
+
+
+def test_robustness_is_opt_in(runner):
+    run(runner, ROBUSTNESS).assert_outcomes(skipped=1)
+
+
+@pytest.mark.parametrize("mode", ["smoke", "full"])
+def test_robustness_keeps_pairs_and_repeats_together(runner, mode):
+    run(
+            runner, ROBUSTNESS, "--run-robustness", mode, "--rag-model", "first", "--rag-model", "second",
+            "--rag-repeat", "2").assert_outcomes(passed=1)
+
+
+@pytest.mark.parametrize("args", [["--rag-model", "only"], ["--rag-model", "same", "--rag-model", "same"]])
+def test_robustness_needs_two_distinct_models(runner, args):
+    usage_error(runner, ROBUSTNESS, "--run-robustness", "smoke", *args).stderr.fnmatch_lines(["*two distinct models*"])
+
+
+def test_robustness_refuses_single_capture(runner):
+    result = usage_error(runner, ROBUSTNESS, "--run-robustness", "full", "--capture-rag")
+    result.stderr.fnmatch_lines(["*paired captures*"])

@@ -1,6 +1,7 @@
 """Workspace operations of the AnythingLLM developer API."""
 
-from collections.abc import Mapping
+from base64 import b64encode
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from requests import Response
@@ -47,9 +48,15 @@ class WorkspacesApi(BaseClient):
 
     @step("API: generate workspace answer")
     def chat(
-            self, slug: str, message: str, *, mode: str = "query", timeout: float = 300,
-            session_id: str | None = None) -> Response:
-        payload = {"message": message, "mode": mode}
+            self, slug: str, message: str, *, mode: str = "query", timeout: float = 300, session_id: str | None = None,
+            documents: Sequence[tuple[str, str]] = ()) -> Response:
+        payload: dict[str, Any] = {"message": message, "mode": mode}
+        if documents:
+            payload["attachments"] = [{
+                    "name": name,
+                    "mime": "application/anythingllm-document",
+                    "contentString": "data:text/plain;base64," + b64encode(text.encode("utf-8")).decode("ascii")}
+                    for name, text in documents]
         if session_id is not None:
             if not isinstance(session_id, str) or not session_id.strip():
                 raise ValueError("Expected a nonempty session ID")

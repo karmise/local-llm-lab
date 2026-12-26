@@ -24,6 +24,7 @@ def framework_pytester(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatc
         [pytest]
         addopts = --strict-markers --strict-config
         markers =
+            robustness: paired policy regression
             index_lifecycle: opt-in workspace index lifecycle
             memory: opt-in multi-turn history and session isolation
             multidoc: opt-in competing documents

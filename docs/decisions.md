@@ -216,6 +216,17 @@ Retrying until green would hide exactly the variability the suite measures.
 `--rag-repeat N` instead runs independent repetitions with fresh resources, and
 the stability report compares them. Timeouts are failures.
 
+### Control the context for robustness pairs
+
+Changing the order of uploads need not change the order of retrieved passages.
+A translated question can also change retrieval. For paired robustness we use
+two ordered attachments in a fresh Chat session and compare the exact observed
+request with the planned input. Other exercises cover search and index quality.
+The output language stays English so existing policy checks remain comparable.
+A shared baseline reduces the cost from eight to five generations per case and
+repetition. Each comparison is therefore dependent on its case baseline.
+The report retains wrong baselines and marks collection errors as inconclusive.
+
 ### Determinism where the model allows it
 
 The benchmark workspace generates at temperature 0 (`config/workspace.json`); at

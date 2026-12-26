@@ -383,3 +383,20 @@ def test_blank_session_never_falls_back_to_default_chat(session):
     with pytest.raises(ValueError, match="session ID"):
         api.workspaces.chat(SLUG, "hi", mode="chat", session_id=" ")
     session.request.assert_not_called()
+
+
+def test_chat_attaches_utf8_documents_in_requested_order(session):
+    api = AnythingLLMClient(HttpClient("http://localhost", 5), api_key="test-key")
+    api.workspaces.chat(SLUG, "hi", mode="chat", session_id="fresh", documents=[("b.txt", "Б"), ("a.txt", "A")])
+    payload = session.request.call_args.kwargs["json"]
+    assert payload == {
+            "message": "hi",
+            "mode": "chat",
+            "sessionId": "fresh",
+            "attachments": [{
+            "name": "b.txt",
+            "mime": "application/anythingllm-document",
+            "contentString": "data:text/plain;base64,0JE="}, {
+            "name": "a.txt",
+            "mime": "application/anythingllm-document",
+            "contentString": "data:text/plain;base64,QQ=="}]}
