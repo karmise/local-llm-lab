@@ -186,6 +186,20 @@ def _check_approval(case_id: str, clause: str) -> None:
                     "Unsupported approver", clause)
 
 
+def _expense_deadline_units(clause: str) -> set[int]:
+    """Bind only the quantified deadline of an expense report to its own policy rule."""
+    positions = set()
+    for count in _DAYS.finditer(clause):
+        before = clause[:count.start()]
+        if not re.search(r"\bexpense report (?:must be submitted |is due |is required |must be filed )?within $",
+                before):
+            continue
+        _reject(re.search(r"\b(?:not|never|cannot|no)\b", before), "Expense deadline denied", clause)
+        _check_days("expense_deadline", clause)
+        positions.add(count.start(2))
+    return positions
+
+
 def _check_money(case_id: str, clause: str) -> None:
     travel = case_id == "travel_allowance"
     expected = 2700 if travel else 8400
@@ -204,7 +218,10 @@ def _check_money(case_id: str, clause: str) -> None:
         else:
             _reject(not _denied(match), "Contradictory reimbursement amount", clause)
     if travel:
+        deadlines = _expense_deadline_units(clause)
         for match in re.finditer(r"\b(working|business|calendar) days?\b", clause):
+            if match.start() in deadlines:
+                continue
             if match[1] == "calendar":
                 _reject(_denied(match), "Calendar-day allowance denied", clause)
             else:

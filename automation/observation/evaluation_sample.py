@@ -26,6 +26,19 @@ def build_sample(
     system = messages[0]["content"]
     if "[LLM_TESTKIT_CAPTURE:" in system:
         raise ValueError("The model must receive the prompt without the test capture marker")
+    contexts = extract_contexts(system)
+    return {
+            "schema_version": 1,
+            "user_input": question,
+            "retrieved_contexts": contexts,
+            "response": answer,
+            "reference": reference,
+            "observation": capture,
+            "capture_id": capture_id,
+            "context_parser": "anythingllm-1.16.2-ollama"}
+
+
+def extract_contexts(system: str) -> list[str]:
     # This format belongs to AnythingLLM 1.16.2's Ollama constructPrompt.
     pattern = r"\[CONTEXT (\d+)\]:\n(.*?)\n\[END CONTEXT \1\]"
     matches = list(re.finditer(pattern, system, flags=re.DOTALL))
@@ -37,15 +50,7 @@ def build_sample(
     contexts = [match[2] for match in matches]
     if any(not context.strip() for context in contexts):
         raise ValueError("Empty document context")
-    return {
-            "schema_version": 1,
-            "user_input": question,
-            "retrieved_contexts": contexts,
-            "response": answer,
-            "reference": reference,
-            "observation": capture,
-            "capture_id": capture_id,
-            "context_parser": "anythingllm-1.16.2-ollama"}
+    return contexts
 
 
 def write_sample(path: Path, sample: dict[str, Any]) -> None:

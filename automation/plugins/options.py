@@ -36,6 +36,9 @@ def _model_name(value: str) -> str:
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
+            "--run-memory", action="store_true",
+            help="Check multi-turn history and isolation with the capture overlay.")
+    parser.addoption(
             "--run-multidoc", choices=("search", "smoke", "full"),
             help="Compare search only, or also generate answers for three or all multi-document cases.")
     parser.addoption("--ci-profile", choices=("smoke", "curated"), help="Expected live CI benchmark scope")
@@ -155,7 +158,8 @@ def _parametrize_models(metafunc: pytest.Metafunc) -> None:
     if not definition.get_closest_marker("rag") or "generation_model" not in metafunc.fixturenames:
         return
     single_answer = any(
-            definition.get_closest_marker(m) for m in ("live_quality", "performance", "conversation", "multidoc"))
+            definition.get_closest_marker(m)
+            for m in ("live_quality", "performance", "conversation", "multidoc", "memory"))
     defaults = ("qwen3.5:4b", ) if single_answer else DEFAULT_RAG_MODELS
     models = list(dict.fromkeys(metafunc.config.getoption("rag_models") or defaults))
     count = metafunc.config.getoption("rag_repeat")
@@ -242,6 +246,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     _check_conversation(
             config, _skip_unless_enabled(config, items, ("conversation", ), "run_conversation", "--run-conversation"))
     _skip_unless_enabled(config, items, ("bias", ), "run_bias", "--run-bias")
+    memory = _skip_unless_enabled(config, items, ("memory", ), "run_memory", "--run-memory")
+    if memory and config.getoption("capture_rag"):
+        raise pytest.UsageError("Memory records history separately and cannot use --capture-rag")
     selected = _skip_unless_enabled(config, items, ("multidoc", ), "run_multidoc", "--run-multidoc")
     for item in selected:
         if item.get_closest_marker("rag"):

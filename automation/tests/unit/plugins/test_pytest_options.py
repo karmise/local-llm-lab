@@ -41,6 +41,7 @@ def usage_error(runner, source, *args) -> pytest.RunResult:
         pytest.param("live_quality", "--run-live-quality", id="live-quality"),
         pytest.param("golden", "--run-golden", id="golden"),
         pytest.param("conversation", "--run-conversation", id="conversation"),
+        pytest.param("memory", "--run-memory", id="memory"),
         pytest.param("bias", "--run-bias", id="bias"),
         pytest.param("adversarial", "--run-adversarial", id="adversarial"),
         pytest.param("performance", "--run-performance", id="performance")])
@@ -60,6 +61,7 @@ def test_opt_in_scenario_is_skipped(runner, marker, flag):
 @pytest.mark.parametrize(("marker", "flag"), [
         pytest.param("golden", "--run-golden", id="golden"),
         pytest.param("conversation", "--run-conversation", id="conversation"),
+        pytest.param("memory", "--run-memory", id="memory"),
         pytest.param("bias", "--run-bias", id="bias"),
         pytest.param("adversarial", "--run-adversarial", id="adversarial")])
 @title("Its flag enables a costly scenario [{param_id}]")
@@ -276,7 +278,7 @@ def test_rag_matrix(runner, arguments, ids):
     assert collected(runner, RAG, *arguments) == ids
 
 
-@pytest.mark.parametrize("marker", ["live_quality", "performance", "conversation"])
+@pytest.mark.parametrize("marker", ["live_quality", "performance", "conversation", "memory"])
 @title("Single-answer scenarios default to the primary model only [{marker}]")
 def test_single_answer_scenarios_default_to_primary_model(runner, marker):
     ids = collected(
@@ -430,3 +432,14 @@ def test_multi_document_requires_capture_before_generation(runner):
 @pytest.mark.parametrize(("mode", "size"), [("smoke", 4), ("full", 18)])
 def test_multi_document_matrix(runner, mode, size):
     run(runner, MULTIDOC, "--run-multidoc", mode, "--capture-rag").assert_outcomes(passed=size)
+
+
+def test_memory_refuses_single_answer_mode(runner):
+    result = usage_error(
+            runner, """
+        import pytest
+        @pytest.mark.memory
+        def test_history(): pass
+    """, "--run-memory", "--capture-rag")
+
+    result.stderr.fnmatch_lines(["*Memory records history separately*"])

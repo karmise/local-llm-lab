@@ -118,6 +118,10 @@ The [multi-document exercise](docs/evaluation-guide.md#competing-policy-document
 adds an archive, a draft, a different employer and a proposal. Compare retrieval
 alone or trace three answers through the actual model context and citations.
 
+The [memory exercise](docs/evaluation-guide.md#multi-turn-memory) repeats the same
+follow-up after a topic change and in a fresh chat. Compare the actual history
+sent to the model with its recall of a random trip code.
+
 ## Components
 
 | Component | Purpose |

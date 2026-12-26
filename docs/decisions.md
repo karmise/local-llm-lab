@@ -105,6 +105,17 @@ deterministic and limited to known constructions. Inspect ambiguous failures
 against the policy and add paired controls for new wording. Source checks,
 the judge and metric thresholds remain separate.
 
+### Distinguish the payment unit from an expense deadline
+
+The first memory exercise exposed a false positive on a mixed travel answer.
+A daily rate uses calendar days. A separate expense report can be due within
+four working days of returning. From `policy-memory-v2` (plan v9), the shared
+claim checker validates a quantified expense-report deadline against the
+existing deadline rule and binds only that unit to the report. A working-day
+rate, an incorrect deadline or a denied obligation still fails. The golden
+references and thresholds stay fixed. Preserve original live verdicts when
+reviewing saved answers with the updated checker.
+
 ### A reference states only what the source states
 
 The policy used to say that hotel accommodation is reimbursed "with a receipt",

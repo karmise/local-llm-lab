@@ -43,6 +43,12 @@ class WorkspacesApi(BaseClient):
         return self._request("POST", f"workspace/{self._segment(slug)}/vector-search", json=payload, timeout=timeout)
 
     @step("API: generate workspace answer")
-    def chat(self, slug: str, message: str, *, mode: str = "query", timeout: float = 300) -> Response:
+    def chat(
+            self, slug: str, message: str, *, mode: str = "query", timeout: float = 300,
+            session_id: str | None = None) -> Response:
         payload = {"message": message, "mode": mode}
+        if session_id is not None:
+            if not isinstance(session_id, str) or not session_id.strip():
+                raise ValueError("Expected a nonempty session ID")
+            payload["sessionId"] = session_id
         return self._request("POST", f"workspace/{self._segment(slug)}/chat", json=payload, timeout=timeout)

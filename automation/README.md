@@ -45,6 +45,7 @@ Run commands from `automation` with its virtual environment activated.
 | RAG answers | `python -m pytest tests/rag/test_rag.py --rag-model qwen3.5:4b` | AnythingLLM, API key, generation and embedding models |
 | Golden policy dataset (one case) | `python -m pytest tests/rag/test_golden_rag.py --run-golden --rag-model qwen3.5:4b -k carryover_limit` | Same as RAG; broader catalog is opt-in |
 | Application UI | `python -m pytest tests/ui --run-ui` | Same as RAG, plus Chromium |
+| [Multi-turn memory](../docs/evaluation-guide.md#multi-turn-memory) | `python -m pytest tests/memory --run-memory -v` | RAG services and capture overlay, seven sequential generations in two sessions |
 | Conversational assistant | `python -m pytest tests/rag/conversation --run-conversation --rag-model qwen3.5:4b` | AnythingLLM, API key, generation and embedding models; five sequential generations |
 
 To apply the shared formatting rules locally:
@@ -136,6 +137,7 @@ Suites are grouped by what they need to run, and then by feature:
 | `tests/browser/` | Page Object | Chromium and local HTML | Waiting and selection rules of the Page Object |
 | `tests/environment/` | Installation (IQ) | AnythingLLM, Ollama | Runtime versions, declared models, health |
 | `tests/api/` | API, no generation | AnythingLLM, API key | Authentication, API contract and negative cases, workspace and document lifecycle |
+| `tests/memory/` | Follow-ups and session isolation | Capture overlay, API key and both generation and embedding models | Actual history, policy answers, recall and clarification |
 | `tests/rag/` | Generated answers | Plus generation and embedding models | Answers and sources, golden dataset, `conversation/` (Chat mode) |
 | `tests/regression/` | Changed inputs, same criteria | As RAG, opt-in | Prompt regression, adversarial inputs, counterfactual bias |
 | `tests/ui/` | End-to-end UI | As RAG, plus Chromium | Chat, sources and history in the real application |
@@ -144,8 +146,8 @@ Suites are grouped by what they need to run, and then by feature:
 
 Positive and negative cases of a feature stay in the same module, so the module
 reads as that feature's specification. Directory-scoped `conftest.py` files keep
-fixtures local: the Chat workspace profile applies only under `rag/conversation/`,
-and the UI teardown hook only under `ui/`.
+fixtures local. The conversational profile applies under `rag/conversation/`, the
+history-enabled profile under `memory/` and the UI teardown hook under `ui/`.
 
 Keep fixtures function-scoped for mutable resources. Register cleanup as soon as
 a successful create response provides a usable resource identifier, before

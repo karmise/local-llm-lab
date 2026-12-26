@@ -215,7 +215,15 @@ ENCODED = quote(SLUG, safe="")
         "json": {
         "message": "hello",
         "mode": "chat"},
-        "timeout": 30}, id="chat-options")])
+        "timeout": 30}, id="chat-options"),
+        pytest.param(
+        lambda api: api.workspaces.chat(SLUG, "hi", mode="chat", session_id="other"), "POST",
+        f"workspace/{ENCODED}/chat", {
+        "json": {
+        "message": "hi",
+        "mode": "chat",
+        "sessionId": "other"},
+        "timeout": 300}, id="chat-session")])
 @title("Each AnythingLLM operation sends its authenticated developer API request [{param_id}]")
 def test_anythingllm_operations(session, operation, method, path, options):
     response = operation(AnythingLLMClient(HttpClient("http://localhost", 5), api_key="test-key"))
@@ -354,3 +362,10 @@ def test_ollama_chat(session):
             "content": "Document: D\nClaim: C"}],
             "options": {
             "temperature": 0}})
+
+
+def test_blank_session_never_falls_back_to_default_chat(session):
+    api = AnythingLLMClient(HttpClient("http://localhost", 5), api_key="test-key")
+    with pytest.raises(ValueError, match="session ID"):
+        api.workspaces.chat(SLUG, "hi", mode="chat", session_id=" ")
+    session.request.assert_not_called()

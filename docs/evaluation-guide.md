@@ -45,8 +45,9 @@ python -m pytest tests/rag/test_rag.py -k paid_leave --rag-model qwen3.5:4b --ca
 
 The sample is written to `reports/rag-samples/<capture-id>.json`. Restore the
 ordinary service afterwards with `docker compose -f compose.yaml up -d anythingllm`.
-Capture supports one non-streaming answer per temporary workspace; the UI's
-streaming flow is not captured.
+`--capture-rag` supports one non-streaming answer per temporary workspace.
+[Multi-turn memory](#multi-turn-memory) has a separate reader for sequential
+calls. Both modes exclude the streaming UI flow.
 
 ## Semantic metrics on a captured sample
 
@@ -379,6 +380,53 @@ greetings, small talk and mixed policy questions, five sequential generations.
 ```bash
 python -m pytest tests/rag/conversation --run-conversation --rag-model qwen3.5:4b
 ```
+
+## Multi-turn memory
+
+Enable the [capture overlay](#capturing-the-actual-model-context) and configure
+a developer API key. Run from `automation` with the virtual environment active.
+The `--run-memory` flag activates its own capture mode. Combining it with
+`--capture-rag` is a usage error.
+
+```bash
+python -m pytest tests/memory --run-memory -v
+# Optional comparison on another installed model
+python -m pytest tests/memory --run-memory --rag-model qwen2.5:7b -v
+```
+
+Each model and repetition gets one disposable Chat workspace, the same policy,
+temperature 0, four preceding exchanges at most and two random API session IDs.
+The primary model defaults to `qwen3.5:4b`. Each run generates a fresh fictional
+trip code. The [profile](../automation/data/memory.json) fixes the wording and
+pins the reviewed policy cases. No judge calls are needed.
+
+| Session | Prior pairs | Question or action | Expected behavior |
+| --- | ---: | --- | --- |
+| A | 0 | Ask about paid leave | 23 working days and at least 12 calendar days of notice |
+| A | 1 | And who approves it? | Direct manager |
+| A | 2 | Switch to a trip, supply a code and ask about the allowance | KGS 2700 per calendar day |
+| A | 3 | And who approves it? | Direct manager and finance department |
+| B | 0 | And who approves it? | Ask what requires approval without naming approvers |
+| A | 4 | Ask for the earlier trip code | Repeat the exact code |
+| B | 1 | Ask the same code question | State that the code was never supplied |
+
+Inspect `reports/memory/<capture-id>.json`. Compare `expected_pairs` and
+`observed_pairs`, then check the ordered SHA-256 lists. They cover exact prior
+user and assistant contents, including markup. The report only displays final
+answers. Raw requests in `.runtime/ollama-capture/` can include model reasoning
+and should remain private. Each response must have exactly one new SDK capture.
+
+A `history` issue identifies missing, reordered, modified or foreign messages.
+`context` and `sources` independently check policy support in model input and
+API citations. `answer` and `topic` describe bounded English acceptance rules.
+The `leak` check detects the other chat's code. A model can guess policy facts
+despite a broken history. Conversely, correct history can accompany a wrong
+answer. A timeout or unusable response stops generation and marks later turns
+`unattempted`. Malformed captures raise an error. No failed turn is retried.
+
+This tests short-term context within one workspace. It makes no claim about
+cross-restart persistence, user authorization or history beyond the configured
+window. Document text is shared between sessions.
 
 ## Qualification evidence (educational IQ/OQ/PQ)
 
