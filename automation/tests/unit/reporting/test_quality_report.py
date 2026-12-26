@@ -165,7 +165,9 @@ def test_summary_must_match_raw_judge_calls(tmp_path, calls):
 @title("Raw judge calls that match the saved summary are accepted")
 def test_summary_matching_raw_judge_calls_is_measured(tmp_path):
     inputs = quality_inputs(tmp_path)
-    inputs.edit(inputs.evidence, judge_calls=judge_calls((FULL_ANSWER, 1)))
+    calls = json.loads(inputs.evidence.read_text())["judge_calls"]
+    calls[0]["ollama_response"]["message"]["content"] = " Yes\n"
+    inputs.edit(inputs.evidence, judge_calls=calls)
 
     report = build_quality_report(*inputs.paths())
 

@@ -5,8 +5,9 @@ from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any
 
-from builders.golden import GOLDEN_DATASET, PAID_LEAVE, TEST_DATA
+from builders.golden import GOLDEN_DATASET, PAID_LEAVE, TEST_DATA, make_paid_leave_sample
 from builders.identities import MODEL_DIGEST, TEST_MODEL
+from builders.ollama import recorded_claims, recorded_factual
 from evaluation.correctness import METRIC_CONFIGURATION
 
 CONTROLS_FILE = TEST_DATA / "correctness-controls.json"
@@ -72,7 +73,7 @@ def make_correctness_evidence(
             "response": sample["response"],
             "metric_configuration": deepcopy(METRIC_CONFIGURATION),
             "result": result,
-            "judge_calls": judge_calls(result),
+            "judge_calls": recorded_factual(TEST_MODEL, sample, deepcopy(result)),
             "judge_model": TEST_MODEL,
             "judge_model_digest": MODEL_DIGEST}
 
@@ -85,16 +86,7 @@ def make_faithfulness_evidence(sample_sha256: str) -> dict[str, Any]:
             "method": "test",
             "status": "completed",
             "sample_sha256": sample_sha256,
-            "result": {
-            "value": 1.0,
-            "statements": ["Claim"],
-            "verdicts": [{
-            "statement": "Claim",
-            "verdict": 1}]},
-            "judge_calls": [{
-            "claim": "Claim",
-            "verdict": 1}],
-            "judge_model": "judge",
+            **recorded_claims(make_paid_leave_sample(), "judge"), "judge_model": "judge",
             "judge_model_digest": MODEL_DIGEST,
             "judge_configuration": {},
             "created_at": "now"}

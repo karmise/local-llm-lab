@@ -15,7 +15,7 @@ pytestmark = pytest.mark.unit
 CURATED_IDS = [
         "receipt_condition_supported", "receipt_condition_contradicted", "manager_policy_paraphrase",
         "manager_wrong_role", "relevant_context_first", "relevant_context_second", "all_reference_facts_retrieved",
-        "notice_fact_not_retrieved"]
+        "notice_fact_not_retrieved", "manager_plain", "manager_cited", "manager_wrong_source"]
 POLICY_LINES = [
         "Each employee receives 23 working days of paid leave per year.",
         "A leave request must be submitted at least 12 calendar days before leave starts.",
@@ -33,12 +33,12 @@ def with_cases(*cases: dict) -> dict:
     return {**catalog_json(), "cases": list(cases)}
 
 
-@title("The curated catalog loads all eight controls bound to the policy and golden dataset")
+@title("The curated catalog loads all eleven controls bound to the policy and golden dataset")
 def test_curated_catalog_loads():
     catalog = curated_controls()
 
     assert [case["id"] for case in catalog.cases] == CURATED_IDS
-    assert catalog.version == "policy-judge-suitability-v3"
+    assert catalog.version == "policy-judge-suitability-v4"
     assert catalog.sha256 == hashlib.sha256(JUDGE_CONTROLS_FILE.read_bytes()).hexdigest()
     assert (catalog.policy_sha256, catalog.dataset_sha256) == (GOLDEN_DATASET.policy_sha256, GOLDEN_DATASET.sha256)
 
@@ -220,9 +220,9 @@ def test_catalog_rounds_correctness_f1(tmp_path):
     assert load(with_cases(case), tmp_path).cases[0]["expected_score"] == 0.67
 
 
-@title("Without a selection every control is chosen when the 18-call budget covers them all")
+@title("Without a selection every control is chosen when the 28-call budget covers them all")
 def test_select_all_within_budget():
-    assert [case["id"] for case in select_judge_controls(curated_controls(), None, 18)] == CURATED_IDS
+    assert [case["id"] for case in select_judge_controls(curated_controls(), None, 28)] == CURATED_IDS
 
 
 @title("A selection keeps catalog order and may use exactly its call budget")
@@ -233,7 +233,7 @@ def test_select_subset_in_catalog_order():
 
 
 @pytest.mark.parametrize(("identifiers", "budget"), [
-        pytest.param(None, 15, id="one-call-short"),
+        pytest.param(None, 27, id="one-call-short"),
         pytest.param([RECALL], 0, id="zero-budget"),
         pytest.param([RECALL], 33, id="budget-above-maximum"),
         pytest.param([RECALL], True, id="boolean-budget")])
@@ -245,7 +245,7 @@ def test_select_rejects_budget(identifiers, budget):
 
 @title("The largest budget of 32 calls is accepted")
 def test_select_accepts_largest_budget():
-    assert len(select_judge_controls(curated_controls(), None, 32)) == 8
+    assert len(select_judge_controls(curated_controls(), None, 32)) == 11
 
 
 @pytest.mark.parametrize("identifiers", [[], ["unknown"], [FAITHFUL, "unknown"]], ids=["empty", "unknown", "mixed"])
@@ -253,3 +253,13 @@ def test_select_accepts_largest_budget():
 def test_select_rejects_unknown_controls(identifiers):
     with pytest.raises(ValueError, match="nonempty, known judge control ids"):
         select_judge_controls(curated_controls(), identifiers, 32)
+
+
+@pytest.mark.parametrize(("change", "message"), [({
+        "expected_citation": "maybe"}, "citation control label"),
+        ({
+        "retrieved_contexts": ["The employee's direct manager approves the request."]}, "reviewed document metadata")])
+def test_source_controls_require_label_and_bound_metadata(tmp_path, change, message):
+    case = {**control("manager_cited"), **change}
+    with pytest.raises(ValueError, match=message):
+        load(with_cases(case), tmp_path)

@@ -4,7 +4,9 @@ from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any
 
-from builders.golden import GOLDEN_DATASET, PAID_LEAVE
+from builders.golden import GOLDEN_DATASET, PAID_LEAVE, make_paid_leave_sample
+from builders.identities import TEST_MODEL
+from builders.ollama import recorded_relevance
 
 # Reference claims that satisfy the paid-leave case's labelled facts.
 ALLOWANCE_CLAIM = "Employees receive 23 working days of paid leave."
@@ -49,8 +51,6 @@ def make_relevance_evidence(*, sample_sha256: str = "sample", result: dict[str, 
             "question": PAID_LEAVE.question,
             "reference": PAID_LEAVE.reference,
             "result": result,
-            "precision_calls": [{
-            "output": verdict} for verdict in deepcopy(result["precision_verdicts"])],
-            "recall_calls": [{
-            "output": {
-            "classifications": deepcopy(result["recall_classifications"])}}]}
+            "judge_model": TEST_MODEL,
+            **recorded_relevance(
+            TEST_MODEL, make_paid_leave_sample(["Relevant", "Unrelated", "Relevant"]), deepcopy(result))}

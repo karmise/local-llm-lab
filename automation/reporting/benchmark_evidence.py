@@ -8,7 +8,7 @@ from pathlib import Path
 from evaluation.benchmark import EVIDENCE_METRICS, acceptance_dimensions, check_sample, metric_dimensions
 from evaluation.calibration import load_controls
 from evaluation.control_match import calibration_mismatch
-from evaluation.faithfulness import validate_result
+from evaluation.faithfulness import verify_claims
 from models.golden import load_golden_dataset
 from reporting.benchmark import summarize
 from reporting.gates import load_quality_gates
@@ -52,11 +52,12 @@ def load_saved_benchmark(path: Path) -> dict:
             control = catalog[identifier]
             if result["control"] != control:
                 raise ValueError("Judge control labels differ from their catalog")
-            evaluated = validate_result(result["result"])
-            calls = result["judge_calls"]
-            if ([call.get("claim") for call in calls] != evaluated["statements"]
-                        or [call.get("verdict") for call in calls] != [v["verdict"] for v in evaluated["verdicts"]]):
-                raise ValueError("Judge control verdicts differ from their raw calls")
+            try:
+                evaluated = verify_claims({
+                        **sample, "response": control["response"]}, definition["faithfulness_model"],
+                        result.get("judge_calls"), result["result"])
+            except ValueError as error:
+                raise ValueError(f"Judge control verdicts differ from their raw calls: {error}") from error
             mismatch = calibration_mismatch(
                     evaluated, expected_score=control["expected_score"], claims=control["claims"])
             if mismatch:

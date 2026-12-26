@@ -112,6 +112,14 @@ def flip_first_control_statement(calibration: dict) -> None:
 
 TAMPERING = [
         pytest.param(
+        lambda out: edit_calibration(
+        out, lambda c: c["results"][0]["judge_calls"][0]["ollama_response"].update(done_reason="length")),
+        "incomplete or truncated", id="control-truncated"),
+        pytest.param(
+        lambda out: edit_calibration(
+        out, lambda c: c["results"][0]["judge_calls"][0]["ollama_response"]["message"].update(content="No")),
+        "raw Yes/No", id="control-flipped-reply"),
+        pytest.param(
         lambda out: edit_json(out / "manifest.json", lambda m: m.update(judge_model="other")),
         "manifest differs from its artifact", id="manifest"),
         pytest.param(
@@ -248,6 +256,7 @@ def test_control_contradicting_labels_is_rejected(saved):
                 for v in control["result"]["verdicts"]) / len(control["result"]["verdicts"])
         for call, verdict in zip(control["judge_calls"], control["result"]["verdicts"], strict=True):
             call["verdict"] = verdict["verdict"]
+            call["ollama_response"]["message"]["content"] = "Yes" if verdict["verdict"] else "No"
 
     edit_calibration(saved, contradict)
 

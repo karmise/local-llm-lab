@@ -202,7 +202,7 @@ def test_evidence_check_returns_validated_measurement():
 
 
 @pytest.mark.parametrize(("changes", "error"), [
-        pytest.param({"schema_version": 2}, "Unsupported correctness report", id="schema-version"),
+        pytest.param({"schema_version": 3}, "Unsupported correctness report", id="schema-version"),
         pytest.param({"metric": "faithfulness"}, "Unsupported correctness report", id="other-metric"),
         pytest.param({"status": "error"}, "completed application evidence", id="unfinished"),
         pytest.param({"response_origin": "synthetic_control"}, "completed application evidence",
@@ -405,7 +405,7 @@ def test_report_records_completed_measurement(offline_service, monkeypatch):
 
     report = evaluate(offline_service)
 
-    assert (report["schema_version"], report["metric"], report["status"]) == (1, "factual_correctness", "completed")
+    assert (report["schema_version"], report["metric"], report["status"]) == (2, "factual_correctness", "completed")
     assert report["result"]["value"] == 1.0
     assert (report["threshold"], report["metric_configuration"]) == (None, METRIC_CONFIGURATION)
     assert "not a calibrated quality gate" in report["interpretation"]

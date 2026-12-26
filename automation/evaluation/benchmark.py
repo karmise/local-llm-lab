@@ -2,13 +2,13 @@
 
 import hashlib
 import math
-import re
 from pathlib import Path
 from typing import Any
 
 import assertions
 from config import Settings
 from evaluation.correctness import bind_case, check_correctness_evidence, evaluate_correctness_report
+from evaluation.fact_inputs import citation_details, source_titles
 from evaluation.faithfulness import evaluate_sample_report, load_sample
 from evaluation.relevance import check_relevance_evidence, evaluate_relevance_report
 from models.golden import GoldenCase, GoldenDataset
@@ -32,7 +32,7 @@ def metric_dimensions(name, evidence, checksum, sample, dataset, judge_model, ju
         if evidence.get("status") != "completed":
             raise ValueError(f"Judge evaluation failed: {evidence.get('error')}")
         if name == "faithfulness":
-            values = {"faithfulness": check_faithfulness_evidence(evidence, checksum)["value"]}
+            values = {"faithfulness": check_faithfulness_evidence(evidence, checksum, sample)["value"]}
         elif name == "correctness":
             values = {"factual_correctness": check_correctness_evidence(evidence, checksum, sample, dataset)["value"]}
         else:
@@ -77,12 +77,11 @@ def check_sample(path: Path, dataset: GoldenDataset, case: GoldenCase, model: st
 
 def acceptance_dimensions(sample: dict, case: GoldenCase) -> list[dict]:
     def sources() -> None:
-        titles = {
-                match[1]
-                for context in sample["retrieved_contexts"]
-                for match in re.finditer(r"^sourceDocument: (.+)$", context, re.MULTILINE)}
+        titles = set(source_titles(sample["retrieved_contexts"]))
         if titles != {POLICY_DOCUMENT}:
             raise ValueError("Expected exactly one captured policy document")
+        if citation_details(sample)["status"] == "unobserved":
+            raise AssertionError("Answer cites a filename absent from the captured metadata")
         assertions.assert_document_sources({"sources": sample.get("response_sources")}, document_title=POLICY_DOCUMENT,
                 fragments=case.source_fragments)
 

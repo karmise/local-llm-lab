@@ -170,6 +170,26 @@ reference omitted. Its minimum is therefore `null`: the score is recorded as
 Faithfulness and context precision/recall keep thresholds. A gate file must
 still contain at least one threshold (`reporting/gates.py`).
 
+### Attribution and policy facts are checked separately
+
+A judge rejected the correct leave approver because the answer included a
+filename absent from the short reference. Correctness schema 2 retains the
+source text for review and evaluates a narrowly defined factual projection.
+The question resolves shorthand such as “the request”. Metadata headers in
+the actual model context supply the names for the separate filename check.
+No filename is inferred from the reference or from API citation cards.
+
+### Rebuild verdicts before trusting saved scores
+
+The replay path splits the captured answer again and reconstructs each
+MiniCheck prompt, including context order. It requires a completed call from
+the selected model and uses the same Yes/No parser as the live path. Each
+RAGAS call must match the expected schema, final input data, completed raw
+JSON response and parsed output. The adapter targets the pinned RAGAS 0.4.3
+prompt format. Review this contract and run the control suite on upgrades.
+Checks can catch inconsistent records. They cannot establish that a judge
+understood a claim or detect a fully rewritten set of consistent records.
+
 ### Refusals are not scored as perfect
 
 For missing-information cases, semantic metrics are N/A: neither zero, one nor a

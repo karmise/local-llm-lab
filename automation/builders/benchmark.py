@@ -11,7 +11,7 @@ from unittest.mock import Mock
 from api.ollama import OllamaClient
 from builders.calibration import CONTROLS_FILE
 from builders.golden import CASES, GOLDEN_DATASET, TEST_DATA, make_case_sample
-from builders.ollama import model_catalog
+from builders.ollama import model_catalog, recorded_claims, recorded_factual, recorded_relevance
 from evaluation import benchmark as evaluation
 from evaluation import benchmark_runner as runner
 from evaluation.correctness import METRIC_CONFIGURATION
@@ -50,6 +50,7 @@ def make_benchmark_sample(case: GoldenCase, model: str = MODEL, *, model_digest:
 def make_metric_evidence(case: GoldenCase, sample_path: Path) -> dict[str, dict[str, Any]]:
     """Completed faithfulness, correctness and relevance evidence that a perfect answer would produce."""
     checksum = hashlib.sha256(sample_path.read_bytes()).hexdigest()
+    sample = json.loads(sample_path.read_text())
     verdict = {"statement": case.reference, "verdict": 1, "reason": "Supported"}
     judge = {"judge_model": MODEL, "judge_model_digest": JUDGE_DIGEST, "judge_configuration": {"think": False}}
     common = {"schema_version": 1, "status": "completed", "sample_sha256": checksum, **judge}
@@ -61,15 +62,7 @@ def make_metric_evidence(case: GoldenCase, sample_path: Path) -> dict[str, dict[
             "judge_configuration": {
             "retries": 0},
             "created_at": "now",
-            "result": {
-            "value": 1.0,
-            "statements": [case.reference],
-            "verdicts": [{
-            "statement": case.reference,
-            "verdict": 1}]},
-            "judge_calls": [{
-            "claim": case.reference,
-            "verdict": 1}]}
+            **recorded_claims(json.loads(sample_path.read_text()), CHECKER_MODEL)}
     golden = {
             "golden_dataset_sha256": GOLDEN_DATASET.sha256,
             "golden_case_id": case.id,
@@ -89,15 +82,7 @@ def make_metric_evidence(case: GoldenCase, sample_path: Path) -> dict[str, dict[
             "response": case.reference,
             "reference_sha256": hashlib.sha256(case.reference.encode()).hexdigest(),
             "result": correctness_result,
-            "judge_calls": [{
-            "output": {
-            "claims": [case.reference]}}, {
-            "output": {
-            "statements": [verdict]}}, {
-            "output": {
-            "claims": [case.reference]}}, {
-            "output": {
-            "statements": [verdict]}}]}
+            "judge_calls": recorded_factual(MODEL, sample, copy.deepcopy(correctness_result))}
     precision = {"verdict": 1, "reason": "Relevant"}
     recall = {"statement": case.reference, "attributed": 1, "reason": "Supported"}
     relevance_result = {
@@ -109,11 +94,7 @@ def make_metric_evidence(case: GoldenCase, sample_path: Path) -> dict[str, dict[
             **common,
             **golden, "metric": "context_relevance",
             "result": relevance_result,
-            "precision_calls": [{
-            "output": precision}],
-            "recall_calls": [{
-            "output": {
-            "classifications": [recall]}}]}
+            **recorded_relevance(MODEL, sample, copy.deepcopy(relevance_result))}
     return {"faithfulness": faithfulness, "correctness": correctness, "relevance": relevance}
 
 
@@ -190,13 +171,7 @@ def make_calibrate_stub(calibration):
             calibrated["results"].append({
                     "status": "matched",
                     "control": control,
-                    "result": {
-                    "value": control["expected_score"],
-                    "statements": statements,
-                    "verdicts": verdicts},
-                    "judge_calls": [{
-                    "claim": v["statement"],
-                    "verdict": v["verdict"]} for v in verdicts]})
+                    **recorded_claims(json.loads(path.read_text()), model, verdicts)})
         return calibrated
 
     return calibrate
@@ -236,6 +211,7 @@ def disputed_correctness(evidence: dict[str, Any]) -> dict[str, Any]:
     for call in disputed["judge_calls"]:
         for row in call["output"].get("statements", []):
             row["verdict"] = 0
+        call["ollama_response"]["message"]["content"] = json.dumps(call["output"])
     return disputed
 
 

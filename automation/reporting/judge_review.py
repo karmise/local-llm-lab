@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from evaluation.benchmark import EVIDENCE_METRICS
+from models.validation import require_object, require_text
 from observation.evaluation_sample import write_sample
 from reporting.benchmark_evidence import load_saved_benchmark
 
@@ -47,7 +48,8 @@ def review_benchmark(path: Path) -> dict:
                 and all(dimension["status"] == "passed" for dimension in deterministic)
                 and case.get("generation_status") == "passed" and not case.get("error") else "no_automatic_assessment",
                 "evidence": evidence,
-                "human_verdict": None})
+                "human_verdict": None,
+                "reason": None})
     return {
             "schema_version": 1,
             "benchmark_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -61,22 +63,57 @@ def review_benchmark(path: Path) -> dict:
             "review; this report does not override failures, approve a judge or change any source artifact."}
 
 
+def apply_decisions(report: dict, decisions: dict) -> dict:
+    """Copy only the reviewer verdict and reason from a review worksheet into a freshly verified report."""
+    if require_object(decisions, "Decisions").get("benchmark_sha256") != report["benchmark_sha256"]:
+        raise ValueError("Review belongs to another benchmark")
+    rows = decisions.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError("Review decisions require rows")
+    candidates = {
+            r["sample_sha256"]
+            for r in report["rows"] if r["assessment"] == "judge_reference_disagreement_candidate"}
+    accepted = {}
+    for row in rows:
+        require_object(row, "Decision")
+        verdict = row.get("human_verdict")
+        if verdict is None and row.get("reason") is None:
+            continue
+        key = require_text(row.get("sample_sha256"), "sample checksum")
+        if key not in candidates or key in accepted:
+            raise ValueError("Unknown or duplicate review candidate")
+        if verdict not in ("answer_error", "judge_error", "reference_error", "uncertain"):
+            raise ValueError("Unknown review verdict")
+        accepted[key] = {"human_verdict": verdict, "reason": require_text(row.get("reason"), "Review reason")}
+    if not accepted:
+        raise ValueError("No review decisions supplied")
+    status = "recorded" if candidates == accepted.keys() else "partial"
+    return {
+            **report, "human_review": status,
+            "rows": [{
+            **r,
+            **accepted.get(r["sample_sha256"], {})} for r in report["rows"]]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("benchmark", type=Path)
+    parser.add_argument("--decisions", type=Path, help="Edited worksheet with verdicts and reasons")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new file")
     try:
         report = review_benchmark(args.benchmark)
+        if args.decisions:
+            report = apply_decisions(report, json.loads(args.decisions.read_text()))
     except (ValueError, OSError, KeyError, TypeError, AssertionError) as error:
         parser.error(f"Cannot review invalid benchmark evidence: {error}")
     write_sample(args.output, report)
     count = sum(row["assessment"] == "judge_reference_disagreement_candidate" for row in report["rows"])
     print(
             f"Verified benchmark: {report['original_benchmark_status']}; disagreement candidates: {count}; "
-            f"human review pending. Saved to {args.output}")
+            f"human review {report['human_review']}. Saved to {args.output}")
     return 0
 
 

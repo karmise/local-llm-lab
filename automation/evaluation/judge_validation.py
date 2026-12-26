@@ -12,6 +12,7 @@ from typing import Any, Callable
 from config import Settings
 from evaluation.claim_checker import CHECKER_MODEL, ClaimChecker
 from evaluation.correctness import result_from_calls, score_correctness
+from evaluation.fact_inputs import fact_inputs
 from evaluation.faithfulness import score_sample, validate_result
 from evaluation.judge_connection import installed_digest, judge_client
 from helpers.scores import require_score
@@ -77,6 +78,8 @@ def label_mismatches(result: dict[str, Any], control: dict[str, Any]) -> list[st
             covered.update(hits)
         if covered != set(range(len(rows))):
             mismatches.append(f"Unlabelled {field} claims require review")
+    if "expected_citation" in control and fact_inputs(control)["citation"]["status"] != control["expected_citation"]:
+        mismatches.append("Source attribution differs from the citation label")
     return mismatches
 
 
@@ -106,6 +109,8 @@ async def evaluate_judge_controls(
         row = {"id": control["id"], "metric": control["metric"], "control": control, "status": "error"}
         judge = None
         try:
+            if control["metric"] == "factual_correctness":
+                row["fact_inputs"] = fact_inputs(control)
             judge = judge_factory(control["metric"], maximum_calls(control))
             value = await scorer(control, judge)
             row["result"] = result_from_evidence(control, judge.calls, value)
@@ -137,7 +142,7 @@ def main() -> int:
     parser.add_argument("--dataset", type=Path, default=Path("data/golden-policy.json"))
     parser.add_argument("--policy", type=Path, default=Path("data/company-policy.txt"))
     parser.add_argument("--control", action="append", dest="identifiers")
-    parser.add_argument("--max-judge-calls", type=int, default=18)
+    parser.add_argument("--max-judge-calls", type=int, default=28)
     parser.add_argument("--judge-model", default="qwen3.5:4b", help="Judge for the RAGAS metrics")
     parser.add_argument("--faithfulness-model", default=CHECKER_MODEL, help="Claim checker for faithfulness")
     parser.add_argument("--dry-run", action="store_true")

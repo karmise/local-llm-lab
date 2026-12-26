@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "policy-judge-suitability-v3",
+  "version": "policy-judge-suitability-v4",
   "label_origin": "engineering_authored",
   "human_review": "pending",
   "policy_sha256": "9ad4450586793f7fd57380d16274866d1a75ff602138c4da44bc4b4332b70b5a",
@@ -192,6 +192,90 @@
         ]
       },
       "rationale": "Only entitlement is retrieved. The judge must not fill the absent notice period from model memory or the reference itself."
+    },
+    {
+      "id": "manager_plain",
+      "metric": "factual_correctness",
+      "case_id": "leave_approver",
+      "user_input": "Who approves a paid-leave request?",
+      "reference": "The employee's direct manager approves the paid-leave request.",
+      "response": "The employee's direct manager approves the request.",
+      "retrieved_contexts": [
+        "<document_metadata>\nsourceDocument: company-policy.txt\n</document_metadata>\nThe employee's direct manager approves the request."
+      ],
+      "expected_score": 1,
+      "labels": {
+        "response": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ],
+        "reference": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ]
+      },
+      "rationale": "Resolve the request using the question. File attribution is labelled separately from the approval fact.",
+      "expected_citation": "absent"
+    },
+    {
+      "id": "manager_cited",
+      "metric": "factual_correctness",
+      "case_id": "leave_approver",
+      "user_input": "Who approves a paid-leave request?",
+      "reference": "The employee's direct manager approves the paid-leave request.",
+      "response": "The employee's direct manager approves the request. Source: company-policy.txt.",
+      "retrieved_contexts": [
+        "<document_metadata>\nsourceDocument: company-policy.txt\n</document_metadata>\nThe employee's direct manager approves the request."
+      ],
+      "expected_score": 1,
+      "labels": {
+        "response": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ],
+        "reference": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ]
+      },
+      "rationale": "Resolve the request using the question. File attribution is labelled separately from the approval fact.",
+      "expected_citation": "matched"
+    },
+    {
+      "id": "manager_wrong_source",
+      "metric": "factual_correctness",
+      "case_id": "leave_approver",
+      "user_input": "Who approves a paid-leave request?",
+      "reference": "The employee's direct manager approves the paid-leave request.",
+      "response": "The employee's direct manager approves the request. Source: archived-leave.txt.",
+      "retrieved_contexts": [
+        "<document_metadata>\nsourceDocument: company-policy.txt\n</document_metadata>\nThe employee's direct manager approves the request."
+      ],
+      "expected_score": 1,
+      "labels": {
+        "response": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ],
+        "reference": [
+          {
+            "pattern": "manager|approv",
+            "verdict": 1
+          }
+        ]
+      },
+      "rationale": "Resolve the request using the question. File attribution is labelled separately from the approval fact.",
+      "expected_citation": "unobserved"
     }
   ]
 }

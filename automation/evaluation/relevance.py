@@ -14,6 +14,7 @@ from config import Settings
 from evaluation.correctness import bind_case
 from evaluation.faithfulness import load_sample
 from evaluation.judge_connection import judge_client
+from evaluation.judge_evidence import verify_context_calls
 from models.golden import GoldenCase, GoldenDataset, load_golden_dataset
 from observation.evaluation_sample import write_sample
 
@@ -126,6 +127,8 @@ def check_relevance_evidence(evidence: dict[str, Any], checksum: str, sample: di
                 or [c["output"] for c in evidence["precision_calls"]] != result["precision_verdicts"]
                 or evidence["recall_calls"][0]["output"]["classifications"] != result["recall_classifications"]):
         raise ValueError("Relevance summary differs from raw judge calls")
+    verify_context_calls(evidence["precision_calls"], evidence.get("judge_model"), sample, recall=False)
+    verify_context_calls(evidence["recall_calls"], evidence.get("judge_model"), sample, recall=True)
     return result
 
 

@@ -62,6 +62,15 @@ def load_judge_controls(path: Path, dataset: GoldenDataset, policy_file: Path) -
         require_text(control.get("response"), "Synthetic control response")
         require_text(control.get("rationale"), "Judge control rationale")
         contexts = control.get("retrieved_contexts")
+        if "expected_citation" in control:
+            if metric != "factual_correctness" or control["expected_citation"] not in ("absent", "matched",
+                    "unobserved"):
+                raise ValueError("Invalid citation control label")
+            header = "<document_metadata>\nsourceDocument: company-policy.txt\n</document_metadata>\n"
+            if not isinstance(contexts, list) or any(not isinstance(c, str) or not c.startswith(header)
+                    for c in contexts):
+                raise ValueError("Citation controls require reviewed document metadata")
+            contexts = [c[len(header):] for c in contexts]
         if (not isinstance(contexts, list) or not 1 <= len(contexts) <= 4
                     or any(not isinstance(c, str) or not c.strip() or c not in policy.decode("utf-8")
                 for c in contexts)):

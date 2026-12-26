@@ -365,12 +365,12 @@ def cli(tmp_path, monkeypatch):
     return state
 
 
-@title("A dry run prints the plan of eight controls and 16 judge calls without any network access")
+@title("A dry run prints the plan of eleven controls and 28 judge calls without any network access")
 def test_cli_dry_run(cli, capsys):
     assert cli.invoke("--dry-run") == 0
 
     assert capsys.readouterr().out.strip() == (
-            "Controls: 8; maximum judge calls: 16; generations: 0; concurrency: 1; retries: 0")
+            "Controls: 11; maximum judge calls: 28; generations: 0; concurrency: 1; retries: 0")
     cli.http_class.assert_not_called()
 
 
@@ -480,3 +480,11 @@ def test_cli_default_catalog_is_reviewed_catalog(cli, capsys):
     cli.invoke("--dry-run", "--control", "receipt_condition_supported")
 
     assert capsys.readouterr().out == explicit
+
+
+def test_perfect_fact_score_cannot_cancel_a_citation_label_mismatch():
+    case = control("manager_wrong_source")
+    result = result_from_evidence(case, raw_calls(case), 1.0)
+    assert label_mismatches(result, case) == []
+    assert label_mismatches(result, {
+            **case, "expected_citation": "matched"}) == ["Source attribution differs from the citation label"]

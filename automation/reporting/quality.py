@@ -10,13 +10,14 @@ from typing import Any, Callable
 
 import assertions
 from evaluation.correctness import check_correctness_evidence
-from evaluation.faithfulness import load_sample, validate_result
+from evaluation.fact_inputs import citation_details, source_titles
+from evaluation.faithfulness import load_sample, verify_claims
 from evaluation.relevance import check_relevance_evidence
 from models.golden import load_golden_dataset
 from reporting.gates import apply_quality_gates
 
 
-def check_faithfulness_evidence(evidence: dict[str, Any], checksum: str) -> dict[str, Any]:
+def check_faithfulness_evidence(evidence: dict[str, Any], checksum: str, sample: dict) -> dict[str, Any]:
     if (type(evidence.get("schema_version")) is not int or evidence["schema_version"] != 2
                 or evidence.get("metric") != "faithfulness"):
         raise ValueError("Unsupported faithfulness report")
@@ -24,13 +25,8 @@ def check_faithfulness_evidence(evidence: dict[str, Any], checksum: str) -> dict
         raise ValueError("Faithfulness evidence belongs to a different sample")
     if evidence.get("status") != "completed":
         raise ValueError("Faithfulness evaluation did not complete")
-    result = validate_result(evidence["result"])
+    result = verify_claims(sample, evidence.get("judge_model"), evidence.get("judge_calls"), evidence["result"])
     statements, verdicts = result["statements"], result["verdicts"]
-    # One recorded check per sentence; the summary must repeat exactly what the checker answered.
-    calls = evidence.get("judge_calls")
-    if (not isinstance(calls, list) or [call.get("claim") for call in calls] != statements
-                or [call.get("verdict") for call in calls] != [item["verdict"] for item in verdicts]):
-        raise ValueError("Faithfulness summary differs from raw judge calls")
     return {
             "value": result["value"],
             "statements": statements,
@@ -77,14 +73,11 @@ def build_quality_report(
 
     def source_check() -> dict[str, Any]:
         # Resolve the expected document from observed context, not response citations.
-        titles = set()
-        for context in sample["retrieved_contexts"]:
-            metadata = re.match(r"<document_metadata>\n(.*?)\n</document_metadata>", context, re.DOTALL)
-            source = metadata and re.search(r"^sourceDocument: (.+)$", metadata[1], re.MULTILINE)
-            if source:
-                titles.add(source[1])
+        titles = set(source_titles(sample["retrieved_contexts"]))
         if len(titles) != 1 or not re.fullmatch(profile["document_title_pattern"], next(iter(titles))):
             raise ValueError("Expected exactly one policy document in captured context metadata")
+        if citation_details(sample)["status"] == "unobserved":
+            raise AssertionError("Answer cites a filename absent from the captured metadata")
         title = titles.pop()
         assertions.assert_document_sources({"sources": sample.get("response_sources")}, document_title=title,
                 fragments=profile["source_fragments"])
@@ -92,7 +85,7 @@ def build_quality_report(
 
     def faithfulness_check() -> dict[str, Any]:
         evidence = json.loads(evidence_bytes("faithfulness", evidence_path))
-        return check_faithfulness_evidence(evidence, checksum)
+        return check_faithfulness_evidence(evidence, checksum, sample)
 
     dimensions = [
             _dimension(

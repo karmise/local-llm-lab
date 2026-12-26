@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from builders.ollama import recorded_claims
 from observation.evaluation_sample import build_sample
 
 CAPTURE_ID = "a" * 32
@@ -21,7 +22,7 @@ def policy_context(document: str = DOCUMENT) -> str:
     return f"<document_metadata>\nsourceDocument: {document}\n</document_metadata>\n{FULL_ANSWER}"
 
 
-def faithfulness_evidence(sample_path: Path, answer: str) -> dict[str, Any]:
+def faithfulness_evidence(sample_path: Path) -> dict[str, Any]:
     """Completed faithfulness evidence for ``sample_path`` that supports the single statement ``answer``."""
     return {
             "schema_version": 2,
@@ -29,16 +30,7 @@ def faithfulness_evidence(sample_path: Path, answer: str) -> dict[str, Any]:
             "method": "test-method",
             "status": "completed",
             "sample_sha256": hashlib.sha256(sample_path.read_bytes()).hexdigest(),
-            "result": {
-            "value": 1.0,
-            "statements": [answer],
-            "verdicts": [{
-            "statement": answer,
-            "verdict": 1}]},
-            "judge_calls": [{
-            "claim": answer,
-            "verdict": 1}],
-            "judge_model": "test-judge",
+            **recorded_claims(json.loads(sample_path.read_text()), "test-judge"), "judge_model": "test-judge",
             "judge_model_digest": JUDGE_DIGEST,
             "judge_configuration": {
             "retries": 0},
@@ -95,7 +87,7 @@ def quality_inputs(
     sample_path = tmp_path / "sample.json"
     sample_path.write_text(json.dumps(sample))
     evidence_path = tmp_path / "evidence.json"
-    evidence_path.write_text(json.dumps(faithfulness_evidence(sample_path, answer)))
+    evidence_path.write_text(json.dumps(faithfulness_evidence(sample_path)))
     profile_path = tmp_path / "profile.json"
     profile_path.write_text(
             json.dumps({

@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Any
 
 from config import Settings
+from evaluation.fact_inputs import fact_inputs, question_instruction
 from evaluation.faithfulness import load_sample
 from evaluation.judge_connection import judge_client
+from evaluation.judge_evidence import verify_factual_calls
 from helpers.scores import require_score
 from models.golden import GoldenCase, GoldenDataset, load_golden_dataset
 from observation.evaluation_sample import write_sample
@@ -109,8 +111,12 @@ def result_from_calls(calls: list[dict[str, Any]], value: float) -> dict[str, An
 async def score_correctness(sample: dict[str, Any], judge: Any) -> dict[str, Any]:
     from ragas.metrics.collections import FactualCorrectness
 
-    result = await FactualCorrectness(llm=judge,
-            **METRIC_CONFIGURATION).ascore(response=sample["response"], reference=sample["reference"])
+    inputs = fact_inputs(sample)
+    metric = FactualCorrectness(llm=judge, **METRIC_CONFIGURATION)
+    instruction = question_instruction(inputs["question"])
+    metric.prompt.instruction += instruction
+    metric.nli_prompt.instruction += instruction
+    result = await metric.ascore(response=inputs["facts"], reference=sample["reference"])
     return result_from_calls(judge.calls, result.value)
 
 
@@ -135,7 +141,7 @@ def evaluate_correctness_report(
     from evaluation.ollama_judge import OllamaJudge
 
     report: dict[str, Any] = {
-            "schema_version": 1,
+            "schema_version": 2,
             "metric": "factual_correctness",
             "status": "error",
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -162,6 +168,7 @@ def evaluate_correctness_report(
             sample = {**sample, "response": control["response"]}
             report["control"] = control
         report["response"] = sample["response"]
+        report["fact_inputs"] = fact_inputs(sample)
         report["same_generation_and_judge_model"] = report["generation_model"] == judge_model
         with judge_client(settings, judge_model) as (client, report["judge_model_digest"]):
             judge = OllamaJudge(client, judge_model, settings.llm_timeout, max_calls=4)
@@ -184,7 +191,8 @@ def evaluate_correctness_report(
 
 def check_correctness_evidence(evidence: dict[str, Any], checksum: str, sample: dict[str, Any],
         dataset: GoldenDataset) -> dict[str, Any]:
-    if evidence.get("schema_version") != 1 or evidence.get("metric") != "factual_correctness":
+    if type(evidence.get("schema_version")) is not int or evidence["schema_version"] not in (1,
+            2) or evidence.get("metric") != "factual_correctness":
         raise ValueError("Unsupported correctness report")
     if (evidence.get("status") != "completed" or evidence.get("response_origin") != "application_sample"):
         raise ValueError("Correctness requires completed application evidence, not synthetic controls")
@@ -195,11 +203,20 @@ def check_correctness_evidence(evidence: dict[str, Any], checksum: str, sample: 
                 or evidence.get("reference") != case.reference or evidence.get("response") != sample["response"]
                 or evidence.get("reference_sha256") != hashlib.sha256(case.reference.encode()).hexdigest()):
         raise ValueError("Correctness inputs/configuration mismatch")
+    if evidence["schema_version"] == 2 and evidence.get("fact_inputs") != fact_inputs(sample):
+        raise ValueError("Correctness factual inputs or citation metadata mismatch")
     result = validate_result(evidence["result"])
     if result_from_calls(evidence["judge_calls"], result["value"]) != result:
         raise ValueError("Correctness summary differs from saved judge calls")
+    if evidence["schema_version"] == 1 and "fact_inputs" in evidence:
+        raise ValueError("Legacy correctness evidence cannot include projected claims")
+    inputs = evidence.get("fact_inputs")
+    verify_factual_calls(
+            evidence["judge_calls"], evidence.get("judge_model"), inputs["facts"] if inputs else sample["response"],
+            case.reference, case.question if inputs else None)
     return {
             **result, "threshold": None,
+            "fact_inputs": evidence.get("fact_inputs"),
             "metric_configuration": METRIC_CONFIGURATION,
             "judge_model": evidence["judge_model"],
             "judge_model_digest": evidence["judge_model_digest"],

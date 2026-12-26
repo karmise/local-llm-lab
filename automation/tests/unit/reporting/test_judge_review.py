@@ -171,3 +171,28 @@ def test_cli_requires_output(disputed, tmp_path, monkeypatch):
         main()
 
     assert stopped.value.code == 2
+
+
+def test_manual_review_copies_only_a_decision_and_reason(disputed):
+    report = review_benchmark(disputed / "benchmark.json")
+    worksheet = copy.deepcopy(report)
+    worksheet["rows"][0].update(human_verdict="judge_error", reason="Both leave facts are present.", answer="Changed.")
+    result = judge_review.apply_decisions(report, worksheet)
+    assert result["human_review"] == "recorded"
+    assert result["rows"][0]["human_verdict"] == "judge_error"
+    assert result["rows"][0]["answer"] == report["rows"][0]["answer"]
+    assert report["rows"][0]["human_verdict"] is None
+    assert result["original_benchmark_status"] == report["original_benchmark_status"]
+
+
+@pytest.mark.parametrize(("change", "reason"), [({
+        "reason": " "}, "Review reason"), ({
+        "human_verdict": "pass"}, "Unknown review verdict"), ({
+        "sample_sha256": "other"}, "Unknown or duplicate")])
+def test_review_decision_requires_reason_and_verified_sample(disputed, change, reason):
+    report = review_benchmark(disputed / "benchmark.json")
+    worksheet = copy.deepcopy(report)
+    worksheet["rows"][0].update(human_verdict="uncertain", reason="Review this.")
+    worksheet["rows"][0].update(change)
+    with pytest.raises(ValueError, match=reason):
+        judge_review.apply_decisions(report, worksheet)

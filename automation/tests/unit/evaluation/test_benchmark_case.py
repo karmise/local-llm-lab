@@ -220,7 +220,7 @@ def test_evaluate_case_records_all_dimensions(case_run):
     assert [d["name"] for d in row["dimensions"]] == ["Reviewed answer rules", "Document sources", *METRICS_IN_ORDER]
     assert [d["status"] for d in row["dimensions"]] == [
             "passed", "passed", *("measured" if MINIMA[metric] is None else "passed" for metric in METRICS_IN_ORDER)]
-    assert row["judge_calls"] == 1 + 4 + 2
+    assert row["judge_calls"] == 2 + 4 + 2
     assert "answer_request_seconds" not in row
     for name, evidence in case_run.evidence.items():
         saved = case_run.directory / f"{name}.json"

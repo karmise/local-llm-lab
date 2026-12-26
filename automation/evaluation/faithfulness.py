@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from config import Settings
-from evaluation.claim_checker import CHECKER_MODEL, ClaimChecker
+from evaluation.claim_checker import CHECKER_MODEL, MAX_CLAIMS, ClaimChecker, claim_prompt, parse_verdict
 from evaluation.judge_connection import judge_client
 from helpers.claims import split_claims
 from helpers.scores import require_score
@@ -49,6 +49,39 @@ def validate_result(result: dict[str, Any]) -> dict[str, Any]:
     if not math.isclose(result["value"], recomputed, rel_tol=0, abs_tol=1e-9):
         raise ValueError("Faithfulness score does not match its verdicts")
     return result
+
+
+def replay_claims(response: str, contexts: list[str], calls: list[dict], model: str) -> dict:
+    """Rebuild the ordered statement list and verdicts from the original sample and raw calls."""
+    statements = split_claims(response)
+    if not isinstance(calls, list) or not 1 <= len(statements) <= MAX_CLAIMS or len(calls) != len(statements):
+        raise ValueError("Expected one recorded call per original answer sentence within the claim budget")
+    document = "\n\n".join(contexts)
+    verdicts = []
+    for claim, call in zip(statements, calls, strict=True):
+        if not isinstance(call, dict) or call.get("claim") != claim or call.get("prompt") != claim_prompt(document,
+                claim):
+            raise ValueError("Recorded claim or prompt differs from the original answer and captured context")
+        verdict = parse_verdict(call.get("ollama_response"), model)
+        if type(call.get("verdict")) is not int or call["verdict"] != verdict:
+            raise ValueError("Recorded verdict differs from the raw Yes/No response")
+        verdicts.append({"statement": claim, "verdict": verdict})
+    return {
+            "statements": statements,
+            "verdicts": verdicts,
+            "value": sum(v["verdict"] for v in verdicts) / len(verdicts)}
+
+
+def verify_claims(sample: dict, model: str, calls: list[dict], result: dict) -> dict:
+    checked = validate_result(result)
+    if (not isinstance(calls, list) or any(not isinstance(call, dict) for call in calls)
+                or [call.get("claim") for call in calls] != checked["statements"]
+                or [call.get("verdict") for call in calls] != [v["verdict"] for v in checked["verdicts"]]):
+        raise ValueError("Faithfulness summary differs from raw judge calls")
+    replayed = replay_claims(sample["response"], sample["retrieved_contexts"], calls, model)
+    if any(checked[field] != value for field, value in replayed.items()):
+        raise ValueError("Faithfulness summary differs from the replayed answer")
+    return replayed
 
 
 async def score_sample(sample: dict[str, Any], checker: ClaimChecker) -> dict[str, Any]:

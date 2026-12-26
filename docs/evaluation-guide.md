@@ -92,11 +92,69 @@ python -m evaluation.correctness reports/rag-samples/<capture-id>.json \
   --case paid_leave --control incomplete --output reports/correctness-controls.json
 ```
 
-`evaluation.judge_validation` runs the wider source-bound control set
-in `data/judge-validation.json` for all four metrics (use `--dry-run` to see
-the plan and `--control … --max-judge-calls N` to narrow it).
-`reporting.judge_review <benchmark.json>` lists, offline, the cases where
-the judge and the reference disagree, for human review.
+## Judge calibration and replay
+
+Run the wider suitability check after changing judge weights, a prompt, the
+evaluation library or the policy corpus. The benchmark keeps its three
+MiniCheck controls. The separate suite in `data/judge-validation.json` covers
+11 engineering-labelled cases across four metrics. A full run uses at most 28
+judge calls, including two MiniCheck calls. No application answer is generated.
+Use a fresh output directory for each experiment.
+
+```bash
+python -m evaluation.judge_validation --dry-run
+python -m evaluation.judge_validation --judge-model qwen3.5:4b --output reports/study/a.json
+python -m evaluation.judge_validation --judge-model qwen2.5:7b --output reports/study/b.json
+python -m reporting.judge_comparison reports/study/a.json reports/study/b.json --output reports/study/paired.json
+```
+
+A mismatch exits with 1 and keeps the evidence. The offline comparison requires
+the complete catalog in order. It replays raw calls and checks the labels and
+summary. A missing or invalid measurement prevents the comparison. Read
+`labels_by_metric_and_case` for counts of correct decisions, false accepts
+(unsupported labelled true), false rejects (supported labelled false) and
+unresolved matches. The counts are per binary label, including both directions
+of factual F1. The same MiniCheck runs in both configurations. The controls
+are a small regression set with human review pending. They cannot estimate
+population accuracy or justify changing thresholds.
+
+### Score the same saved answer with two judges
+
+Use the dataset and policy snapshot saved alongside the selected benchmark.
+This example uses the paid-leave case from the first directory of a curated run.
+Replace the directory with the path of an existing run.
+
+```bash
+run=reports/my-benchmark
+sample="$run/case-001/sample.json"
+python -m evaluation.correctness "$sample" --case paid_leave --dataset "$run/golden-policy.json" --policy "$run/company-policy.txt" --judge-model qwen3.5:4b --output reports/study/first.json
+python -m evaluation.correctness "$sample" --case paid_leave --dataset "$run/golden-policy.json" --policy "$run/company-policy.txt" --judge-model qwen2.5:7b --output reports/study/second.json
+python -m reporting.judge_comparison reports/study/first.json reports/study/second.json --sample "$sample" --data "$run" --output reports/study/answer.json
+```
+
+Correctness schema 2 preserves the original response and records the factual
+text in `fact_inputs.facts`. A small set of English attribution patterns removes
+leading source phrases and trailing filename citations. The question supplies
+context for resolving omitted subjects during all four RAGAS calls. File
+mentions are checked against captured document headers. A missing filename,
+a matching title and an unobserved filename have separate outcomes. An
+unobserved filename fails source acceptance even with perfect F1. The original
+answer is still used for grounding. Legacy schema 1 uses the original inputs
+and is readable with complete raw evidence. Re-score legacy samples for a
+paired schema 2 comparison.
+
+### Record a review decision
+
+```bash
+python -m reporting.judge_review "$run/benchmark.json" --output reports/study/worksheet.json
+# Edit a candidate row in worksheet.json, then save the verified decisions separately.
+python -m reporting.judge_review "$run/benchmark.json" --decisions reports/study/worksheet.json --output reports/study/reviewed.json
+```
+
+For candidate rows fill in `human_verdict` with `answer_error`, `judge_error`,
+`reference_error` or `uncertain`, plus a nonempty `reason`. The importer checks
+the benchmark and sample hashes, rejects duplicate decisions and copies only
+the verdict and reason. The original benchmark status stays fixed.
 
 ## Combined quality report and gates
 
