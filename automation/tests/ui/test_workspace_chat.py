@@ -17,7 +17,8 @@ def test_paid_leave_answer_and_source_are_visible(
         Any]) -> None:
     workspace_page.send_question(paid_leave_profile["question"])
     assertions.assert_ui_question_visible(workspace_page, paid_leave_profile["question"])
-    assertions.assert_ui_policy_answer(workspace_page, fact_patterns=paid_leave_profile["fact_patterns"])
+    assertions.assert_ui_policy_answer(
+            workspace_page, case_id=paid_leave_profile["id"], fact_patterns=paid_leave_profile["fact_patterns"])
     workspace_page.open_sources()
     assertions.assert_ui_document_source(workspace_page, title=uploaded_policy_document["title"])
 

@@ -276,10 +276,16 @@ Ordinary RAG assertions check required facts rather than comparing the full
 answer with it. Comparing claims with the reference is the job of the separate
 factual-correctness metric described below.
 
-Regex checks are deliberately small smoke contracts. They can miss a negation or
-contradiction that still includes the expected words/numbers. Their success means
-that the configured patterns matched, not that every statement is semantically
-correct. Stronger checks require additional labeled cases or evaluation methods.
+After matching required facts, the [English SM-2026-02 rules](../automation/helpers/policy_claims.py)
+check negations and contradictory claims. “You cannot claim without a receipt”
+confirms the requirement. “A receipt is not required” denies it. These checks
+cover known constructions. Review unfamiliar wording against the source.
+
+From `automation` with the virtual environment active, run
+`python -m pytest tests/unit/assertions/test_policy_meaning.py -q`.
+Add a [pair of controls](../automation/tests/unit/assertions/test_policy_meaning.py)
+that differ by a single negation. Keep the citation fixed and verify that only
+the answer verdict changes.
 
 The [missing-policy profile](../automation/data/missing-policy.json) asks
 about gym reimbursement. Its check requires an explicit absence of information,

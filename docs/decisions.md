@@ -93,10 +93,17 @@ the framework does not guess and never deletes resources it cannot prove it owns
 
 ### Facts, not wording
 
-Answers are checked for required facts, forbidden content and sources, not
-compared with a fixed string; a model may paraphrase correctly. These regex
-checks are smoke contracts: a negated sentence can still contain the right
-number, which is why semantic metrics exist alongside them.
+A pattern can find “12 calendar days” in both a minimum and a maximum notice
+period. From `policy-2026-02-v2`, the English SM-2026-02 cases also check the
+direction of limits, local negation, units, exceptions and conflicting claims.
+A receipt is mandatory, so “you cannot claim without a receipt” is a valid
+paraphrase. A waiver anywhere in the answer fails the check. A refusal that
+then promises an unsupported benefit also fails.
+
+The same rules validate the reviewed references at load time. They are
+deterministic and limited to known constructions. Inspect ambiguous failures
+against the policy and add paired controls for new wording. Source checks,
+the judge and metric thresholds remain separate.
 
 ### A reference states only what the source states
 

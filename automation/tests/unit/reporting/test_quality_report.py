@@ -366,3 +366,13 @@ def test_report_carries_run_metadata(tmp_path):
     report = build_quality_report(*inputs.paths())
 
     assert (report["metadata"], report["status"]) == ({"run": "nightly"}, "checks_passed")
+
+
+@pytest.mark.parametrize(("bound", "expected"), [("at least", "passed"), ("at most", "failed")])
+def test_saved_policy_answer_checks_notice_direction_even_with_perfect_judge(tmp_path, bound, expected):
+    inputs = quality_inputs(tmp_path, answer=f"23 working days. Apply {bound} 12 calendar days before leave starts.")
+    inputs.edit(inputs.profile, id="paid_leave")
+
+    report = build_quality_report(*inputs.paths())
+
+    assert statuses(report) == [expected, "passed", "measured"]

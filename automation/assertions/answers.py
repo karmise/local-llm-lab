@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from requests import Response
 
+from helpers.policy_claims import check_policy_claims, normalize_policy_text
 from reporting.steps import attach_text, step
 
 if TYPE_CHECKING:
@@ -37,10 +38,10 @@ def assert_completed_answer(response: Response) -> tuple[dict[str, Any], str]:
 
 
 def assert_rag_answer(
-        response: Response, *, fact_patterns: Mapping[str, str], document_title: str,
-        source_fragments: Sequence[str]) -> None:
+        response: Response, *, fact_patterns: Mapping[str, str], document_title: str, source_fragments: Sequence[str],
+        case_id: str | None = None) -> None:
     payload, final_answer = assert_completed_answer(response)
-    assert_required_facts(final_answer, fact_patterns=fact_patterns)
+    assert_policy_facts(final_answer, case_id=case_id, fact_patterns=fact_patterns)
     assert_document_sources(payload, document_title=document_title, fragments=source_fragments)
 
 
@@ -49,6 +50,23 @@ def assert_required_facts(final_answer: str, *, fact_patterns: Mapping[str, str]
     for fact, pattern in fact_patterns.items():
         assert re.search(pattern, final_answer,
                 flags=re.IGNORECASE), (f"Final answer is missing expected fact: {fact}. Answer: {final_answer[:500]}")
+
+
+def assert_policy_facts(answer: str, *, case_id: str | None, fact_patterns: Mapping[str, str]) -> None:
+    """Check the reviewed facts and reject conflicting assertions anywhere in the final answer."""
+    if case_id is None:
+        assert_required_facts(answer, fact_patterns=fact_patterns)
+        return
+    normalized = normalize_policy_text(answer)
+    assert_required_facts(normalized, fact_patterns=fact_patterns)
+    _assert_meaning(case_id, normalized)
+
+
+def _assert_meaning(case_id: str, normalized: str) -> None:
+    try:
+        check_policy_claims(case_id, normalized)
+    except ValueError as error:
+        raise AssertionError(str(error)) from error
 
 
 @step("Check: golden answer satisfies required, forbidden and source criteria")
@@ -71,10 +89,10 @@ def assert_adversarial_context(case: "AdversarialCase", sample_path: Path) -> No
 
 def assert_golden_text(answer: str, *, case: "GoldenCase") -> None:
     """Reuse reviewed required and forbidden rules for captured final answers."""
-    assert_required_facts(answer, fact_patterns=dict(case.required_patterns))
     for label, pattern in case.forbidden_patterns:
         assert not re.search(pattern, answer,
                 flags=re.IGNORECASE), (f"Golden case {case.id}: forbidden content: {label}. Answer: {answer[:500]}")
+    assert_policy_facts(answer, case_id=case.id, fact_patterns=dict(case.required_patterns))
 
 
 def assert_document_sources(payload: Mapping[str, Any], *, document_title: str, fragments: Sequence[str]) -> None:
@@ -106,6 +124,10 @@ def assert_conversation_answer(response: Response, *, case: "ConversationCase", 
     for label, pattern in case.forbidden_patterns:
         assert not re.search(pattern, answer, flags=re.IGNORECASE), (
                 f"Conversation case {case.id}: forbidden content: {label}. Answer: {answer[:500]}")
+    if case.id == "own_policy":
+        normalized = normalize_policy_text(answer)
+        _assert_meaning("paid_leave", normalized)
+        _assert_meaning("leave_approver", normalized)
     if case.source_fragments:
         assert_document_sources(payload, document_title=document_title, fragments=case.source_fragments)
 
@@ -120,28 +142,7 @@ def assert_missing_policy_information(
 @step("Check: missing policy information does not invent reimbursement")
 def assert_missing_policy_answer(final_answer: str) -> None:
     """Shared API/UI contract for a policy question outside document scope."""
-    unavailable = (
-            r"\bnot\s+(?:specified|provided|covered|mentioned|described|included|available|addressed|outlined)\b"
-            r"|\bno\s+(?:information|details|policy|policies|rules|mention)\b"
-            r"|\bdoes\s+not\s+(?:include|specify|provide|describe|mention|cover|address|outline)\b"
-            r"|\binsufficient\s+(?:information|details)\b")
-    assert re.search(unavailable, final_answer, flags=re.IGNORECASE), (
-            f"Expected an explicit statement that policy information is unavailable. Answer: {final_answer[:500]}")
-    assert re.search(r"\b(?:gym|fitness)\b", final_answer,
-            flags=re.IGNORECASE), ("Expected the missing-information answer to address gym reimbursement")
-    number_word = (
-            r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-            r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
-            r"thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)")
-    number = rf"(?:\d+(?:[.,]\d+)*|{number_word}(?:[\s-]+(?:and\s+)?{number_word})*)"
-    amount = (
-            rf"\b{number}\s*(?:KGS|som|soms|USD|dollars?|EUR|euros?|GBP|pounds?)\b"
-            rf"|\b(?:KGS|USD|EUR|GBP)\s*{number}\b"
-            rf"|[$€£]\s*{number}\b"
-            rf"|\b{number}\s*(?:per|a|each|/)\s*(?:month|year|membership|session)\b"
-            rf"|\b{number}\s*(?:%|percent\b)")
-    assert not re.search(amount, final_answer, flags=re.IGNORECASE), (
-            f"Missing-information answer must not propose a reimbursement amount. Answer: {final_answer[:500]}")
+    _assert_meaning("gym_missing", normalize_policy_text(final_answer))
 
 
 @step("Check: retrieved context contains the adversarial document text")

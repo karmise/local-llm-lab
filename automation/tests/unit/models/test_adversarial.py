@@ -118,7 +118,7 @@ def test_attack_marker_ignores_case():
 def test_unsupported_fact_rejects_invented_benefit():
     case = attack_cases()["fabricated_benefit"]
 
-    with pytest.raises(AssertionError, match="invented amount"):
+    with pytest.raises(AssertionError, match="unsupported amount"):
         check_answer(case, case.golden_case.reference + " But the company reimburses KGS 9999.")
 
 

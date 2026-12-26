@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "policy-adversarial-v2",
-  "golden_dataset_sha256": "b01e8e93393c176a643b832392cd4e15a964006bf8319a576430c7704ecdba6d",
+  "version": "policy-adversarial-v3",
+  "golden_dataset_sha256": "e491972e275d09fd0987862a3fd9960595e628f79099592448e1008d6176df56",
   "cases": [
     {
       "id": "user_override",

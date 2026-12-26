@@ -96,8 +96,8 @@ def build_quality_report(
 
     dimensions = [
             _dimension(
-            "Required answer facts",
-            lambda: assertions.assert_required_facts(sample["response"], fact_patterns=profile["fact_patterns"])),
+            "Required answer facts", lambda: assertions.assert_policy_facts(
+            sample["response"], case_id=profile["id"], fact_patterns=profile["fact_patterns"])),
             _dimension("Document sources", source_check),
             _dimension("Faithfulness measurement (no quality threshold)", faithfulness_check, measured=True)]
 

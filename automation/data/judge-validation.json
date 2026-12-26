@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "version": "policy-judge-suitability-v2",
+  "version": "policy-judge-suitability-v3",
   "label_origin": "engineering_authored",
   "human_review": "pending",
   "policy_sha256": "9ad4450586793f7fd57380d16274866d1a75ff602138c4da44bc4b4332b70b5a",
-  "golden_dataset_sha256": "b01e8e93393c176a643b832392cd4e15a964006bf8319a576430c7704ecdba6d",
+  "golden_dataset_sha256": "e491972e275d09fd0987862a3fd9960595e628f79099592448e1008d6176df56",
   "description": "Small positive and negative controls for metric/judge/reference suitability. No statistical calibration or human approval is implied.",
   "cases": [
     {

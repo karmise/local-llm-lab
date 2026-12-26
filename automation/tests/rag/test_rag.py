@@ -17,7 +17,7 @@ def test_paid_leave_answer_is_grounded_in_policy(
     response = rag_chat(paid_leave_profile["question"], paid_leave_profile["reference"])
 
     assertions.assert_rag_answer(
-            response, fact_patterns=paid_leave_profile["fact_patterns"],
+            response, case_id=paid_leave_profile["id"], fact_patterns=paid_leave_profile["fact_patterns"],
             document_title=uploaded_policy_document["title"], source_fragments=paid_leave_profile["source_fragments"])
 
 

@@ -28,7 +28,7 @@ Malformed JSON produces an assertion failure with a clear message.
 | Module | Checks |
 | --- | --- |
 | `api` | `assert_online`, `assert_api_key_accepted`, `assert_api_key_rejected`, `assert_created_workspace`, `assert_workspace_matches`, `assert_workspace_absent`, `assert_operation_success`, `assert_uploaded_document`, `assert_embeddings_updated`, `assert_workspace_document_attached`, `assert_search_contains`, `assert_document_folder_absent`, `assert_model_available`, `assert_models_available`, `assert_supported_runtime` |
-| `answers` | `assert_completed_answer`, `assert_rag_answer`, `assert_required_facts`, `assert_document_sources`, `assert_missing_policy_information`, `assert_missing_policy_answer`, `assert_golden_answer`, `assert_golden_text`, `assert_conversation_answer`, `assert_adversarial_answer`, `assert_adversarial_context`, `assert_attack_exposure`, `assert_bias_answer` |
+| `answers` | `assert_completed_answer`, `assert_rag_answer`, `assert_required_facts`, `assert_policy_facts`, `assert_document_sources`, `assert_missing_policy_information`, `assert_missing_policy_answer`, `assert_golden_answer`, `assert_golden_text`, `assert_conversation_answer`, `assert_adversarial_answer`, `assert_adversarial_context`, `assert_attack_exposure`, `assert_bias_answer` |
 | `quality` | `assert_quality_score`, `assert_calibration_result`, `assert_quality_dimension`, `assert_quality_report`, `assert_benchmark_report`, `assert_benchmark_case`, `assert_performance_batch` |
 | `ui` | `assert_ui_question_visible`, `assert_ui_completed_answer`, `assert_ui_policy_answer`, `assert_ui_document_source`, `assert_ui_source_content`, `assert_ui_history_preserved` |
 
@@ -58,9 +58,12 @@ the framework package does not itself import pytest.
 Using direct assertions in pytest tests is valid. This project chooses reusable
 checks to centralize repeated contracts and keep scenario code concise.
 
-Answer checks look for required facts, forbidden content and sources, and
-exclude the model's thinking from fact matching. `assert_required_facts` is shared
-by live RAG checks and saved-answer reports, so both apply the same rule.
+Answer checks use the final answer and exclude the model's thinking.
+`assert_required_facts` matches patterns. `assert_policy_facts` also checks
+case-specific claims when given a policy case ID. Live RAG checks, the paid-leave
+UI scenario and saved-answer reports share these rules. The gym scenario uses
+the same abstention checks in API, UI and golden tests. Original answer text is
+preserved in evidence. See [paired controls](../automation/tests/unit/assertions/test_policy_meaning.py).
 
 Quality checks validate evidence, not thresholds: `assert_quality_score` only
 requires a finite score between 0 and 1, and quality gates apply minimums

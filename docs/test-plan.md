@@ -1,6 +1,6 @@
 # Policy application test plan
 
-Plan baseline: `policy-lab-plan-v5`, defined by
+Plan baseline: `policy-lab-plan-v6`, defined by
 [`qualification-plan.json`](../automation/data/qualification-plan.json).
 Approval status: draft, pending human review. Scope: an educational local RAG
 application answering questions about a fictional company policy.
@@ -52,12 +52,14 @@ checks protect Page Object waiting/selection. API tests check application
 contracts and indexing separately from generation. UI tests reuse API setup so
 browser failures remain easier to diagnose.
 
-Non-deterministic answers are compared with reviewed facts/references and source
-criteria, never with exact answer wording. Golden patterns are conservative smoke
-checks. A claim checker adds sentence-level faithfulness, and RAGAS adds factual
-correctness, context precision and recall, both on captured model inputs. These
-dimensions answer different questions; a high score in one dimension cannot
-replace a missing or failing check in another.
+Check generated answers against reviewed facts and source criteria. For each
+English policy case, exercise both valid paraphrases and incorrect statements
+with the same keywords. Check negation, minimum versus maximum, contradictory
+claims and unsupported benefits after a refusal. A valid citation cannot offset
+an incorrect answer. Run these controls offline before generating new evidence.
+
+The claim checker measures sentence-level faithfulness. RAGAS adds factual
+correctness, context precision and recall. Each dimension has its own outcome.
 
 Compare prompt variants and employee-descriptor pairs under controlled settings.
 Record model digests, dataset/prompt hashes and judge settings. History comparisons

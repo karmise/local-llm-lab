@@ -9,7 +9,7 @@ from reporting.steps import attach_screenshot, attach_text, step
 if TYPE_CHECKING:
     from pages.workspace_page import WorkspacePage
 
-from assertions.answers import assert_required_facts
+from assertions.answers import assert_policy_facts
 
 
 @step("Check: question is visible")
@@ -37,9 +37,10 @@ def assert_ui_completed_answer(workspace: "WorkspacePage", *, expected_text: str
 
 
 @step("Check: final answer contains required policy facts")
-def assert_ui_policy_answer(workspace: "WorkspacePage", *, fact_patterns: Mapping[str, str]) -> str:
+def assert_ui_policy_answer(
+        workspace: "WorkspacePage", *, fact_patterns: Mapping[str, str], case_id: str | None = None) -> str:
     answer = assert_ui_completed_answer(workspace)
-    assert_required_facts(re.sub(r"\s+", " ", answer), fact_patterns=fact_patterns)
+    assert_policy_facts(" ".join(answer.split()), case_id=case_id, fact_patterns=fact_patterns)
     return answer
 
 

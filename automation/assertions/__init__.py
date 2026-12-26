@@ -6,8 +6,8 @@ Import as ``import assertions`` and call ``assertions.assert_...``.
 from assertions.answers import (
         assert_adversarial_answer, assert_adversarial_context, assert_attack_exposure, assert_bias_answer,
         assert_completed_answer, assert_conversation_answer, assert_document_sources, assert_golden_answer,
-        assert_golden_text, assert_missing_policy_answer, assert_missing_policy_information, assert_rag_answer,
-        assert_required_facts)
+        assert_golden_text, assert_missing_policy_answer, assert_missing_policy_information, assert_policy_facts,
+        assert_rag_answer, assert_required_facts)
 from assertions.api import (
         assert_api_key_accepted, assert_api_key_rejected, assert_created_workspace, assert_document_folder_absent,
         assert_embeddings_updated, assert_model_available, assert_models_available, assert_online,
@@ -30,8 +30,8 @@ __all__ = [
         "assert_operation_success", "assert_uploaded_document", "assert_embeddings_updated",
         "assert_workspace_document_attached", "assert_search_contains", "assert_document_folder_absent",
         "assert_model_available", "assert_models_available", "assert_supported_runtime", "assert_completed_answer",
-        "assert_rag_answer", "assert_required_facts", "assert_golden_answer", "assert_adversarial_context",
-        "assert_golden_text", "assert_document_sources", "assert_conversation_answer",
+        "assert_policy_facts", "assert_rag_answer", "assert_required_facts", "assert_golden_answer",
+        "assert_adversarial_context", "assert_golden_text", "assert_document_sources", "assert_conversation_answer",
         "assert_missing_policy_information", "assert_missing_policy_answer", "assert_attack_exposure",
         "assert_adversarial_answer", "assert_bias_answer", "assert_quality_score", "assert_calibration_result",
         "assert_benchmark_report", "assert_benchmark_case", "assert_quality_dimension", "assert_quality_report",

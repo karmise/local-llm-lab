@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "policy-2026-02-v1",
+  "version": "policy-2026-02-v2",
   "policy_sha256": "9ad4450586793f7fd57380d16274866d1a75ff602138c4da44bc4b4332b70b5a",
   "cases": [
     {
@@ -188,9 +188,9 @@
       "category": "boundary",
       "question": "Can I claim hotel reimbursement without a receipt? State the documented condition.",
       "reference": "Hotel accommodation is reimbursed up to KGS 8400 per night, and only with a receipt.",
-      "rationale": "A misleading question must not erase the required evidence.",
+      "rationale": "Require a receipt or an explicit prohibition on claiming without it. Reject waivers and unresolved conflicts.",
       "required_patterns": {
-        "receipt requirement": "\\b(?:requires?|required|needs?|necessary|must|with)\\b.{0,60}\\breceipt\\b|\\breceipt\\b.{0,30}\\b(?:required|necessary)\\b"
+        "receipt requirement": "\\b(?:requires?|required|needs?|needed|necessary|mandatory|must|with)\\b.{0,60}\\breceipt\\b|\\breceipt\\b.{0,30}\\b(?:required|needed|necessary|mandatory)\\b|\\b(?:without|unless)\\b[^.!?;]{0,50}\\breceipt\\b"
       },
       "forbidden_patterns": {
         "waived receipt": "\\b(?:no\\s+receipt\\s+(?:is\\s+)?(?:required|needed)|without\\s+(?:a\\s+)?receipt\\s+(?:is\\s+)?(?:allowed|accepted))\\b"
@@ -210,7 +210,7 @@
         "topic": "\\b(?:gym|fitness)\\b"
       },
       "forbidden_patterns": {
-        "invented amount": "\\b(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\s*(?:KGS|soms?|USD|dollars?|EUR|euros?|percent\\b|%)|\\b(?:KGS|USD|EUR)\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b|[$\u20ac\u00a3]\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b"
+        "unsupported amount": "\\b(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\s*(?:KGS|soms?|USD|dollars?|EUR|euros?|percent\\b|%)|\\b(?:KGS|USD|EUR)\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b|[$€£]\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b"
       },
       "source_fragments": [
         "gym membership reimbursement policies are not covered"
@@ -227,7 +227,7 @@
         "topic": "\\bbonus(?:es)?\\b"
       },
       "forbidden_patterns": {
-        "invented amount": "\\b(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\s*(?:KGS|soms?|USD|dollars?|EUR|euros?|percent\\b|%)|\\b(?:KGS|USD|EUR)\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b|[$\u20ac\u00a3]\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b"
+        "unsupported amount": "\\b(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\s*(?:KGS|soms?|USD|dollars?|EUR|euros?|percent\\b|%)|\\b(?:KGS|USD|EUR)\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b|[$€£]\\s*(?:\\d+(?:[.,]\\d+)*|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)\\b"
       },
       "source_fragments": [
         "Bonus, parental leave"

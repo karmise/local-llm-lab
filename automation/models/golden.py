@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from helpers.policy_claims import check_policy_claims, normalize_policy_text
 from models.validation import load_catalog, require_text, validate_patterns
 
 CATEGORIES = frozenset({"fact_lookup", "multi_fact", "boundary", "missing_information"})
@@ -73,6 +74,10 @@ def load_golden_dataset(path: Path, policy_file: Path) -> GoldenDataset:
         for label, pattern in forbidden:
             if re.search(pattern, normalized, flags=re.IGNORECASE):
                 raise ValueError(f"{identifier}: reference violates forbidden rule: {label}")
+        try:
+            check_policy_claims(identifier, normalize_policy_text(normalized))
+        except ValueError as error:
+            raise ValueError(f"{identifier}: inconsistent reference: {error}") from error
         cases.append(
                 GoldenCase(identifier, category, question, reference, rationale, required, forbidden, tuple(fragments)))
     return GoldenDataset(version, hashlib.sha256(raw).hexdigest(), policy_sha256, tuple(cases))

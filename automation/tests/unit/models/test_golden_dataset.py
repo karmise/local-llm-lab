@@ -186,3 +186,12 @@ def test_missing_policy_rejects_invented_benefit(case_id, invented):
 def test_golden_answer_rejects_bad_evidence(answer, reply, message):
     with pytest.raises(AssertionError, match=message):
         check_answer(answer, **reply)
+
+
+def test_reference_cannot_reverse_a_required_fact_while_preserving_keywords(tmp_path):
+    data = catalog()
+    case = next(row for row in data["cases"] if row["id"] == "hotel_receipt_condition")
+    case["reference"] = "A receipt is not required."
+
+    with pytest.raises(ValueError, match="hotel_receipt_condition: inconsistent reference: Receipt requirement waived"):
+        load(data, tmp_path)
