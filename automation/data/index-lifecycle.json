@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "version": "repair-limits-v1",
+  "question": "What is the maximum reimbursement for one bicycle repair?",
+  "prompt": "Use only the supplied fictional policy. Give the reimbursement limit as KGS followed by the integer amount, with no other text. If the policy is absent or does not give this limit, reply with exactly UNKNOWN. Never guess.",
+  "limits": {
+    "original": {"revision": "Amber", "amount": 4160},
+    "replacement": {"revision": "Cobalt", "amount": 5820},
+    "neighbor": {"revision": "Jade", "amount": 7390}
+  }
+}

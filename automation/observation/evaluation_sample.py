@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
+from models.validation import require_text
+
 
 def build_sample(
         capture: dict[str, Any], *, question: str, answer: str, reference: str, expected_model: str,
@@ -66,3 +68,16 @@ def write_sample(path: Path, sample: dict[str, Any]) -> None:
         os.link(temporary, path)
     finally:
         temporary.unlink()
+
+
+def passage_fields(text: str, title: str | None = None) -> tuple[str | None, str]:
+    """Read the AnythingLLM passage header and cross-check any API title."""
+    require_text(text, "passage")
+    header = re.match(r"\s*<document_metadata>\s*(.*?)</document_metadata>\s*", text, re.S)
+    if header:
+        names = re.findall(r"^sourceDocument: (.+)$", header[1], re.M)
+        if len(names) != 1 or (title is not None and names[0].strip() != title):
+            raise ValueError("Inconsistent sourceDocument metadata")
+        title = names[0].strip()
+        text = text[header.end():]
+    return title, " ".join(require_text(text, "passage body").split())

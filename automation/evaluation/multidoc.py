@@ -8,6 +8,7 @@ from helpers.policy_claims import normalize_policy_text
 from models.golden import GoldenCase
 from models.multidoc import Document, SourceProfile
 from models.validation import require_object, require_text
+from observation.evaluation_sample import passage_fields
 
 
 @dataclass(frozen=True)
@@ -18,18 +19,10 @@ class Passage:
 
 def passage(profile: SourceProfile, text: str, title: str | None = None) -> Passage:
     """Read the SDK header for captured contexts, and cross-check any returned API title."""
-    require_text(text, "passage")
-    header = re.match(r"\s*<document_metadata>\s*(.*?)</document_metadata>\s*", text, re.S)
-    if header:
-        names = re.findall(r"^sourceDocument: (.+)$", header[1], re.M)
-        if len(names) != 1 or (title is not None and names[0].strip() != title):
-            raise ValueError("Inconsistent sourceDocument metadata")
-        title = names[0].strip()
-        text = text[header.end():]
+    title, body = passage_fields(text, title)
     if not title or title not in profile.documents:
         raise ValueError(f"Unknown or missing source document: {title}")
     doc = profile.documents[title]
-    body = " ".join(require_text(text, "passage body").split())
     if body not in " ".join(doc.text.split()):
         raise ValueError(f"Passage differs from registered version of {title}")
     return Passage(doc, body)

@@ -428,6 +428,51 @@ This tests short-term context within one workspace. It makes no claim about
 cross-restart persistence, user authorization or history beyond the configured
 window. Document text is shared between sessions.
 
+## Index lifecycle
+
+Run from `automation` with the virtual environment active and a developer API
+key. Start with vector search. The full exercise also needs the
+[capture overlay](#capturing-the-actual-model-context). It manages multiple
+captures itself, so omit `--capture-rag`.
+
+```bash
+python -m pytest tests/index_lifecycle --run-index search -vs
+python -m pytest tests/index_lifecycle --run-index full -vs
+# Optional comparison in fresh workspaces for each model
+python -m pytest tests/index_lifecycle --run-index full --rag-model qwen3.5:4b --rag-model qwen2.5:7b -vs
+```
+
+The [profile](../automation/data/index-lifecycle.json) fixes three small
+fictional policies. Both workspaces receive the same question about bicycle
+repairs after each operation. The default generation model is `qwen3.5:4b`.
+
+| Stage | A | B |
+| --- | --- | --- |
+| Initial | Amber, KGS 4160 | Jade, KGS 7390 |
+| Replace A in one update-embeddings request | Cobalt, KGS 5820 | Jade, KGS 7390 |
+| Remove Cobalt from A's index | Empty | Jade, KGS 7390 |
+
+Read `reports/index-lifecycle/<mode>-<id>.json`. In each of six stages, compare
+`attachments` and `search` with `expected`. The diagnostic search asks for four
+hits with threshold zero to expose stale or foreign chunks. Each policy fits
+one chunk. The exact title and text must match after whitespace normalization.
+The control workspace must remain unchanged.
+
+Full mode adds seven API questions, each with a new session ID. Expect six
+non-streaming model calls. Check `query.context` (actual SDK input),
+`query.sources` (API citations) and `query.answer` separately. The prompt
+requires a KGS amount alone. A correct amount cannot hide a foreign passage.
+After deletion, Query should return the configured refusal without a model
+call. The additional Chat probe must reach the model with no history or
+document context and produce `UNKNOWN`. The report lists each failed stage
+and layer under `failures`.
+
+The test checks observable index state immediately after each update. Removing
+a document from an index leaves its uploaded file in the test folder until
+teardown. Each run removes its own folders and workspaces and verifies their
+absence. This exercise covers retrieval isolation for these documents and
+questions. It cannot establish physical data erasure or user access control.
+
 ## Qualification evidence (educational IQ/OQ/PQ)
 
 `data/qualification-plan.json` maps requirements to pytest selectors and

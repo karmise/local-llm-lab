@@ -31,7 +31,10 @@ class WorkspacesApi(BaseClient):
 
     @step("API: index workspace documents")
     def add_documents(self, slug: str, locations: list[str], *, timeout: float = 180) -> Response:
-        payload = {"adds": locations, "deletes": []}
+        return self.update_embeddings(slug, adds=locations, deletes=[], timeout=timeout)
+
+    def update_embeddings(self, slug: str, *, adds: list[str], deletes: list[str], timeout: float = 180) -> Response:
+        payload = {"adds": adds, "deletes": deletes}
         return self._request(
                 "POST", f"workspace/{self._segment(slug)}/update-embeddings", json=payload, timeout=timeout)
 

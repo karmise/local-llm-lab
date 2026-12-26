@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "policy-lab-plan-v9",
+  "version": "policy-lab-plan-v10",
   "educational_only": true,
   "requirements": [
     {
@@ -248,6 +248,7 @@
     }
   ],
   "data_sha256": {
+    "index-lifecycle.json": "0c5fe8f201d67ac44092dc419bfcd31346456a03d33aadbeb621ab20d70a275c",
     "judge-validation.json": "231f6884a4b8b0df6891bf1787d7d8346f849d156916849f544bbde911b34b42",
     "memory.json": "0b702b33ffed9e2c3f06adfb36eec12b6a734c1ec706731adc057003a7b91e3a",
     "multidoc.json": "47f830f497e057f608bd1165fd3b6379592ce8a8a0a09cac70424dba437633c1",

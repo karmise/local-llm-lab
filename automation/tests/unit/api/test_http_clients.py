@@ -176,6 +176,20 @@ ENCODED = quote(SLUG, safe="")
         pytest.param(
         lambda api: api.documents.get_folder("a/b c"), "GET", "documents/folder/a%2Fb%20c", {}, id="get-folder"),
         pytest.param(
+        lambda api: api.workspaces.update_embeddings(SLUG, adds=["new"], deletes=["old"], timeout=11), "POST",
+        f"workspace/{ENCODED}/update-embeddings", {
+        "json": {
+        "adds": ["new"],
+        "deletes": ["old"]},
+        "timeout": 11}, id="replace-document"),
+        pytest.param(
+        lambda api: api.workspaces.update_embeddings(SLUG, adds=[], deletes=["old"]), "POST",
+        f"workspace/{ENCODED}/update-embeddings", {
+        "json": {
+        "adds": [],
+        "deletes": ["old"]},
+        "timeout": 180}, id="remove-document"),
+        pytest.param(
         lambda api: api.workspaces.add_documents(SLUG, ["folder/policy.json"]), "POST",
         f"workspace/{ENCODED}/update-embeddings", {
         "json": {

@@ -1,6 +1,6 @@
 # Policy application test plan
 
-Plan baseline: `policy-lab-plan-v9`, defined by
+Plan baseline: `policy-lab-plan-v10`, defined by
 [`qualification-plan.json`](../automation/data/qualification-plan.json).
 Approval status: draft, pending human review. Scope: an educational local RAG
 application answering questions about a fictional company policy.
@@ -31,10 +31,12 @@ all four semantic metrics for selected positive golden cases, reports refusal
 acceptance separately and preserves failed/missing cases in its planned denominator.
 Its gate thresholds remain experimental and its human review remains pending.
 
-Plan v9 also pins the [multi-turn memory profile](evaluation-guide.md#multi-turn-memory).
-It checks two sessions, exact message ordering, topic changes and recall of
-a new trip code. This and the [competing-document exercise](evaluation-guide.md#competing-policy-documents)
-remain supplemental to the 13 requirement matrices and the live benchmark gate.
+Plan v10 pins the [index lifecycle profile](evaluation-guide.md#index-lifecycle)
+alongside the [memory profile](evaluation-guide.md#multi-turn-memory) and the
+[competing-document exercise](evaluation-guide.md#competing-policy-documents).
+The lifecycle test checks both workspaces before and after replacing and
+removing a document in one of them. These exercises remain supplemental to
+the 13 requirement matrices and the live benchmark gate.
 
 | Risk | Check | Acceptance and limitation |
 | --- | --- | --- |

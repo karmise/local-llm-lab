@@ -122,6 +122,10 @@ The [memory exercise](docs/evaluation-guide.md#multi-turn-memory) repeats the sa
 follow-up after a topic change and in a fresh chat. Compare the actual history
 sent to the model with its recall of a random trip code.
 
+The [index lifecycle exercise](docs/evaluation-guide.md#index-lifecycle) replaces
+and removes a policy in one workspace while checking a second workspace for
+unintended changes. Run search alone or inspect the answers and model inputs.
+
 ## Components
 
 | Component | Purpose |

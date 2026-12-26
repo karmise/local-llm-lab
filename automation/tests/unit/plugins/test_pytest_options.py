@@ -278,7 +278,7 @@ def test_rag_matrix(runner, arguments, ids):
     assert collected(runner, RAG, *arguments) == ids
 
 
-@pytest.mark.parametrize("marker", ["live_quality", "performance", "conversation", "memory"])
+@pytest.mark.parametrize("marker", ["live_quality", "performance", "conversation", "memory", "index_lifecycle"])
 @title("Single-answer scenarios default to the primary model only [{marker}]")
 def test_single_answer_scenarios_default_to_primary_model(runner, marker):
     ids = collected(
@@ -443,3 +443,25 @@ def test_memory_refuses_single_answer_mode(runner):
     """, "--run-memory", "--capture-rag")
 
     result.stderr.fnmatch_lines(["*Memory records history separately*"])
+
+
+INDEX = """
+import pytest
+@pytest.mark.index_lifecycle
+@pytest.mark.rag
+def test_index(generation_model): pass
+"""
+
+
+def test_index_lifecycle_is_opt_in(runner):
+    run(runner, INDEX).assert_outcomes(skipped=1)
+
+
+@pytest.mark.parametrize("mode", ["search", "full"])
+def test_index_lifecycle_modes(runner, mode):
+    run(runner, INDEX, "--run-index", mode).assert_outcomes(passed=1)
+
+
+def test_index_lifecycle_refuses_single_capture(runner):
+    result = usage_error(runner, INDEX, "--run-index", "full", "--capture-rag")
+    result.stderr.fnmatch_lines(["*Index lifecycle has its own capture mode*"])

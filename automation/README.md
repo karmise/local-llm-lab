@@ -45,6 +45,7 @@ Run commands from `automation` with its virtual environment activated.
 | RAG answers | `python -m pytest tests/rag/test_rag.py --rag-model qwen3.5:4b` | AnythingLLM, API key, generation and embedding models |
 | Golden policy dataset (one case) | `python -m pytest tests/rag/test_golden_rag.py --run-golden --rag-model qwen3.5:4b -k carryover_limit` | Same as RAG; broader catalog is opt-in |
 | Application UI | `python -m pytest tests/ui --run-ui` | Same as RAG, plus Chromium |
+| [Index lifecycle](../docs/evaluation-guide.md#index-lifecycle) | `python -m pytest tests/index_lifecycle --run-index search -v` | AnythingLLM, API key and embeddings. Use `--run-index full` with the capture overlay and a generation model for answer checks. |
 | [Multi-turn memory](../docs/evaluation-guide.md#multi-turn-memory) | `python -m pytest tests/memory --run-memory -v` | RAG services and capture overlay, seven sequential generations in two sessions |
 | Conversational assistant | `python -m pytest tests/rag/conversation --run-conversation --rag-model qwen3.5:4b` | AnythingLLM, API key, generation and embedding models; five sequential generations |
 
@@ -137,6 +138,7 @@ Suites are grouped by what they need to run, and then by feature:
 | `tests/browser/` | Page Object | Chromium and local HTML | Waiting and selection rules of the Page Object |
 | `tests/environment/` | Installation (IQ) | AnythingLLM, Ollama | Runtime versions, declared models, health |
 | `tests/api/` | API, no generation | AnythingLLM, API key | Authentication, API contract and negative cases, workspace and document lifecycle |
+| `tests/index_lifecycle/` | Replace and remove documents in one of two workspaces | Embeddings, optional generation | Attachments, search results, actual context, sources and final answers |
 | `tests/memory/` | Follow-ups and session isolation | Capture overlay, API key and both generation and embedding models | Actual history, policy answers, recall and clarification |
 | `tests/rag/` | Generated answers | Plus generation and embedding models | Answers and sources, golden dataset, `conversation/` (Chat mode) |
 | `tests/regression/` | Changed inputs, same criteria | As RAG, opt-in | Prompt regression, adversarial inputs, counterfactual bias |

@@ -34,6 +34,12 @@ def workspace_slugs(authenticated_anythingllm_api: AnythingLLMClient) -> Callabl
 def temporary_workspace(
         request: pytest.FixtureRequest, authenticated_anythingllm_api: AnythingLLMClient,
         workspace_configuration: dict[str, Any]) -> dict[str, Any]:
+    return create_workspace(request, authenticated_anythingllm_api, workspace_configuration)
+
+
+def create_workspace(
+        request: pytest.FixtureRequest, authenticated_anythingllm_api: AnythingLLMClient,
+        workspace_configuration: dict[str, Any]) -> dict[str, Any]:
     name = f"automation-{uuid4().hex}"
     response = authenticated_anythingllm_api.workspaces.create(name, workspace_configuration)
     assertions.assert_status_code(response, 200, context="Workspace setup")
@@ -55,7 +61,12 @@ def temporary_workspace(
 def document_folder(
         request: pytest.FixtureRequest, authenticated_anythingllm_api: AnythingLLMClient, temporary_workspace: dict[str,
         Any], settings: Settings) -> str:
-    folder = temporary_workspace["slug"]
+    return create_folder(request, authenticated_anythingllm_api, temporary_workspace["slug"], settings)
+
+
+def create_folder(
+        request: pytest.FixtureRequest, authenticated_anythingllm_api: AnythingLLMClient, folder: str,
+        settings: Settings) -> str:
     creation = authenticated_anythingllm_api.documents.create_folder(folder)
     assertions.assert_status_code(creation, 200, context="Test document folder setup")
 
